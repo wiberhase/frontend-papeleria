@@ -39,7 +39,7 @@ export function Login() {
           {/* Header */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 bg-[#66c0f4] rounded-full flex items-center justify-center mx-auto mb-4">
-              <span className="text-3xl font-bold text-[#171a21]">PG</span>
+              <span className="text-3xl font-bold text-[#171a21]">PO</span>
             </div>
             <h1 className="text-3xl font-bold text-white mb-2">
               Panel de Administración

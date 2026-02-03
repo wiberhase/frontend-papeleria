@@ -100,3 +100,95 @@ export const financialData: FinancialSummary = {
   weekSales: 32780,
   totalProducts: products.length,
 };
+
+
+
+
+// ... (Tus interfaces de products, inventory y financialData se quedan igual) ...
+
+// ==========================================
+// NUEVO: DATOS PARA "INGRESOS" (Income)
+// ==========================================
+
+export interface Transaction {
+  id: string;
+  concept: string;
+  amount: number;
+  type: 'ingreso' | 'egreso'; // Ingreso = Venta, Egreso = Gasto (luz, agua, etc)
+  date: string;
+  method: 'Efectivo' | 'Tarjeta' | 'Transferencia';
+  status: 'Completado' | 'Pendiente';
+}
+
+export const recentTransactions: Transaction[] = [
+  {
+    id: 'TX-1001',
+    concept: 'Venta de Cuaderno Gamer + Plumas',
+    amount: 798,
+    type: 'ingreso',
+    date: '2023-10-24 10:30',
+    method: 'Efectivo',
+    status: 'Completado',
+  },
+  {
+    id: 'TX-1002',
+    concept: 'Venta Mochila Deluxe',
+    amount: 1299,
+    type: 'ingreso',
+    date: '2023-10-24 11:15',
+    method: 'Tarjeta',
+    status: 'Completado',
+  },
+  {
+    id: 'TX-1003',
+    concept: 'Pago a Proveedor (Papel)',
+    amount: 450,
+    type: 'egreso', // Esto saldrá en rojo
+    date: '2023-10-24 12:00',
+    method: 'Transferencia',
+    status: 'Completado',
+  },
+  {
+    id: 'TX-1004',
+    concept: 'Venta Calculadora',
+    amount: 799,
+    type: 'ingreso',
+    date: '2023-10-24 13:45',
+    method: 'Efectivo',
+    status: 'Completado',
+  },
+  {
+    id: 'TX-1005',
+    concept: 'Venta Carpeta Gaming',
+    amount: 199,
+    type: 'ingreso',
+    date: '2023-10-24 14:20',
+    method: 'Efectivo',
+    status: 'Completado',
+  },
+];
+
+// ==========================================
+// NUEVO: DATOS PARA "CORTE DE CAJA" (CashCut)
+// ==========================================
+
+export interface CashCutData {
+  initialCash: number; // Fondo de caja al iniciar el día
+  cashSales: number;   // Ventas en efectivo
+  cardSales: number;   // Ventas con tarjeta
+  expenses: number;    // Retiros de caja / Gastos chicos
+  expectedTotal: number; // Lo que debería haber (calculado)
+}
+
+// Simulamos los datos del día de hoy
+export const dailyCashCut: CashCutData = {
+  initialCash: 1000,    // Empezaste el día con $1000
+  cashSales: 3500,      // Vendiste $3500 en billetes
+  cardSales: 5200,      // Vendiste $5200 en terminal (esto no está en el cajón)
+  expenses: 250,        // Sacaste $250 para comprar comida o cambio
+  
+  // Cálculo simple: Lo que hay en caja = Fondo + Ventas Efectivo - Gastos
+  get expectedTotal() {
+    return this.initialCash + this.cashSales - this.expenses;
+  }
+};
