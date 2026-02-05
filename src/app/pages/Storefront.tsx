@@ -1,162 +1,154 @@
-import { ShoppingCart, Percent } from 'lucide-react';
+import { Percent, Sparkles, ChevronRight, LayoutGrid } from 'lucide-react';
 import { products } from '@/app/data/mockData';
 
 export function Storefront() {
+  // Simulamos una lista más larga de productos si tu mockData es corto
+  // O simplemente usamos la lista completa disponible
+  const featuredProducts = products.slice(0, 3);
+  const regularProducts = products.slice(3, 13); // Aquí puedes ajustar la cantidad
+
   return (
-    <div className="min-h-screen bg-[#1b2838]">
-      {/* Hero Banner - Ofertas Semanales */}
-      <section className="relative h-96 bg-gradient-to-r from-[#1b2838] to-[#2a3f5f] overflow-hidden mb-8">
-        <img
-          src="https://images.unsplash.com/photo-1513151233558-d860c5398176?w=1200"
-          alt="Ofertas Semanales"
-          className="w-full h-full object-cover opacity-40"
-        />
-        <div className="absolute inset-0 flex flex-col justify-center px-8 md:px-16">
-          <div className="max-w-2xl">
-            <div className="flex items-center space-x-2 mb-4">
-              <Percent className="w-8 h-8 text-[#66c0f4]" />
-              <span className="text-[#66c0f4] text-xl font-semibold">
-                OFERTAS SEMANALES
-              </span>
+    <div className="min-h-screen bg-[#1b2838] text-slate-200 selection:bg-[#66c0f4]/30">
+      
+      {/* Hero Banner - Compacto y Elegante */}
+      <section className="relative h-[400px] flex items-center overflow-hidden border-b border-[#66c0f4]/10">
+        <div className="absolute inset-0 z-0">
+          <img
+            src="https://images.unsplash.com/photo-1513151233558-d860c5398176?w=1200"
+            alt="Fondo"
+            className="w-full h-full object-cover opacity-10"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1b2838] via-[#1b2838]/80 to-transparent" />
+        </div>
+
+        <div className="container mx-auto px-6 relative z-10">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 bg-[#66c0f4]/10 text-[#66c0f4] px-3 py-1 rounded-md mb-4 border border-[#66c0f4]/20 text-xs font-bold tracking-tighter">
+              <Sparkles className="w-3 h-3" /> PROMOCIONES DE FEBRERO
             </div>
-            <h1 className="text-5xl font-bold text-white mb-4">
-              Útiles Premium con hasta 25% OFF
+            <h1 className="text-5xl font-black text-white mb-4 tracking-tight">
+              Tu éxito comienza con un <span className="text-[#66c0f4]">buen trazo.</span>
             </h1>
-            <p className="text-gray-300 text-lg mb-6">
-              Aprovecha nuestras ofertas especiales en productos seleccionados
+            <p className="text-slate-400 text-lg mb-6">
+              Equípate con las mejores marcas. Calidad profesional para estudiantes y artistas.
             </p>
-            <div className="flex items-center space-x-4">
-              <div className="bg-[#66c0f4] text-[#171a21] px-6 py-3 rounded font-bold">
-                -25%
-              </div>
-              <div className="text-3xl text-white font-bold">
-                ¡Oferta Especial!
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      <div className="container mx-auto px-4 pb-16">
-        {/* Lo más solicitado */}
-        <section className="mb-12">
-          <h2 className="text-3xl font-bold text-white mb-6 flex items-center">
-            <div className="w-1 h-8 bg-[#66c0f4] mr-3" />
-            Lo más solicitado
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {products.slice(0, 3).map((product) => (
+      <div className="container mx-auto px-6 py-12">
+        
+        {/* 1. SECCIÓN: DESTACADOS (Cartas Grandes) */}
+        <section className="mb-16">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="h-6 w-1 bg-[#66c0f4] rounded-full" />
+            <h2 className="text-2xl font-bold text-white uppercase tracking-wider">Lo más buscado</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {featuredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
           </div>
         </section>
 
-        {/* Nuevos Ingresos */}
+        {/* 2. SECCIÓN: CATÁLOGO EXTENDIDO (Grid de muchos productos) */}
         <section>
-          <h2 className="text-3xl font-bold text-white mb-6 flex items-center">
-            <div className="w-1 h-8 bg-[#66c0f4] mr-3" />
-            Nuevos Ingresos
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {products.slice(3).map((product) => (
+          <div className="flex items-center justify-between mb-8 border-b border-slate-700/50 pb-4">
+            <div className="flex items-center gap-3">
+              <LayoutGrid className="w-5 h-5 text-[#66c0f4]" />
+              <h2 className="text-2xl font-bold text-white">Explorar Catálogo</h2>
+            </div>
+            <span className="text-slate-500 text-sm font-medium">{regularProducts.length} productos encontrados</span>
+          </div>
+          
+          {/* Grid de productos múltiples: 2 en móvil, 3 en tablet, 5 en PC */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 md:gap-6">
+            {regularProducts.map((product) => (
               <ProductCardSmall key={product.id} product={product} />
             ))}
           </div>
+
+          {/* Botón Cargar Más - Para dar sensación de tienda grande */}
+          <div className="mt-16 flex justify-center">
+            <button className="px-8 py-3 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl font-bold transition-all border border-slate-700">
+              Mostrar más productos
+            </button>
+          </div>
         </section>
+
       </div>
+
+      {/* Footer Simple y Amigable */}
+      <footer className="mt-20 border-t border-slate-800 py-10 text-center">
+        <p className="text-slate-500 text-sm italic">Haciendo que el arte sea accesible para todos.</p>
+      </footer>
     </div>
   );
 }
 
-function ProductCard({ product }: { product: typeof products[0] }) {
+// CARTA GRANDE (Para destacados)
+function ProductCard({ product }: { product: any }) {
+  const finalPrice = product.discount 
+    ? Math.floor(product.price * (1 - product.discount / 100)) 
+    : product.price;
+
   return (
-    <div className="bg-[#16202d] rounded-lg overflow-hidden hover:shadow-xl hover:shadow-[#66c0f4]/20 transition-all duration-300 group">
-      <div className="relative overflow-hidden">
+    <div className="group bg-[#16202d] rounded-2xl overflow-hidden border border-slate-700/50 hover:border-[#66c0f4]/40 transition-all duration-300">
+      <div className="relative aspect-[16/10] overflow-hidden">
         <img
           src={product.image}
           alt={product.name}
-          className="w-full h-64 object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100"
         />
         {product.discount && (
-          <div className="absolute top-4 right-4 bg-[#66c0f4] text-[#171a21] px-3 py-1 rounded font-bold">
-            -{product.discount}%
-          </div>
-        )}
-        {product.isNew && (
-          <div className="absolute top-4 left-4 bg-[#67c1f5] text-white px-3 py-1 rounded text-sm">
-            NUEVO
+          <div className="absolute top-4 left-4 bg-[#66c0f4] text-[#171a21] px-3 py-1 rounded-lg font-black text-xs shadow-xl">
+            OFERTA -{product.discount}%
           </div>
         )}
       </div>
       <div className="p-6">
-        <h3 className="text-xl font-bold text-white mb-2">{product.name}</h3>
-        <p className="text-gray-400 text-sm mb-4">{product.category}</p>
+        <div className="text-[#66c0f4] text-[10px] font-black uppercase tracking-widest mb-1 opacity-80">{product.category}</div>
+        <h3 className="text-xl font-bold text-white mb-4 line-clamp-1">{product.name}</h3>
         <div className="flex items-center justify-between">
-          <div>
-            {product.discount ? (
-              <>
-                <div className="text-gray-500 line-through text-sm">
-                  ${product.price}
-                </div>
-                <div className="text-[#66c0f4] text-2xl font-bold">
-                  $
-                  {Math.floor(
-                    product.price - (product.price * product.discount) / 100
-                  )}
-                </div>
-              </>
-            ) : (
-              <div className="text-white text-2xl font-bold">
-                ${product.price}
-              </div>
-            )}
+          <div className="flex flex-col">
+            {product.discount && <span className="text-slate-500 line-through text-xs font-medium">${product.price}</span>}
+            <span className="text-2xl font-black text-white">${finalPrice}</span>
           </div>
-          
+          <span className="bg-slate-800 text-slate-300 p-2 rounded-lg group-hover:bg-[#66c0f4] group-hover:text-[#171a21] transition-colors">
+            <ChevronRight className="w-5 h-5" />
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function ProductCardSmall({ product }: { product: typeof products[0] }) {
+// CARTA PEQUEÑA (Para el catálogo masivo)
+function ProductCardSmall({ product }: { product: any }) {
+  const finalPrice = product.discount 
+    ? Math.floor(product.price * (1 - product.discount / 100)) 
+    : product.price;
+
   return (
-    <div className="bg-[#16202d] rounded overflow-hidden hover:shadow-lg hover:shadow-[#66c0f4]/20 transition-all duration-300 group cursor-pointer">
-      <div className="relative overflow-hidden h-40">
+    <div className="group cursor-pointer">
+      <div className="relative aspect-square rounded-2xl overflow-hidden bg-[#16202d] border border-slate-800 mb-3 group-hover:border-[#66c0f4]/30 transition-all">
         <img
           src={product.image}
           alt={product.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-transform duration-500"
         />
-        {product.discount && (
-          <div className="absolute top-2 right-2 bg-[#66c0f4] text-[#171a21] px-2 py-1 rounded text-xs font-bold">
-            -{product.discount}%
-          </div>
-        )}
         {product.isNew && (
-          <div className="absolute top-2 left-2 bg-[#67c1f5] text-white px-2 py-1 rounded text-xs">
-            NUEVO
+          <div className="absolute bottom-2 left-2 bg-blue-500 text-white text-[9px] font-bold px-2 py-0.5 rounded uppercase">
+            Nuevo
           </div>
         )}
       </div>
-      <div className="p-4">
-        <h4 className="text-white font-semibold mb-1 truncate">
-          {product.name}
-        </h4>
-        <p className="text-gray-400 text-xs mb-2">{product.category}</p>
-        {product.discount ? (
-          <div className="flex items-baseline space-x-2">
-            <span className="text-gray-500 line-through text-xs">
-              ${product.price}
-            </span>
-            <span className="text-[#66c0f4] font-bold">
-              $
-              {Math.floor(
-                product.price - (product.price * product.discount) / 100
-              )}
-            </span>
-          </div>
-        ) : (
-          <div className="text-white font-bold">${product.price}</div>
+      <h4 className="text-slate-300 font-bold text-sm truncate group-hover:text-white transition-colors">{product.name}</h4>
+      <div className="flex items-center gap-2 mt-1">
+        <span className="text-white font-black text-sm">${finalPrice}</span>
+        {product.discount && (
+          <span className="text-[#66c0f4] text-[10px] font-bold">-{product.discount}%</span>
         )}
       </div>
     </div>
