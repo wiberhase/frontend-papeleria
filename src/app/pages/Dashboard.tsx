@@ -1,6 +1,7 @@
-import { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/app/contexts/AuthContext';
+import axios from 'axios';
 import { io } from 'socket.io-client';
 import { QRCodeSVG } from 'qrcode.react';
 import EmojiPicker, { Theme } from 'emoji-picker-react';
@@ -13,44 +14,27 @@ import {
 } from 'lucide-react';
 
 const SOCKET_URL = "http://localhost:3001";
-let socket: any;
+const API_URL = "http://127.0.0.1:8000/api";
 
-// --- INTERFACES WHATSAPP ---
-interface PollOption { name: string; id: string; }
-interface Chat { id: string; name: string; lastMsg: string; time: string; unread: number; avatar: string; isArchived: boolean; isGroup: boolean; }
-interface Message { 
-    id: string; serializedId: string; text: string; fromMe: boolean; time: string; ack?: number; isTemp?: boolean;
-    author?: string; authorName?: string;
-    type?: 'chat' | 'image' | 'sticker' | 'video' | 'ptt' | 'audio' | 'poll_creation' | 'document'; 
-    media?: string; 
-    poll?: { name: string; options: PollOption[] };
-}
-
-// --- INTERFACES INVENTARIO ---
-interface Product { id: string; name: string; price: number; cost: number; stock: number; category: string; sku?: string; discount?: number; }
-interface Sale { id: string; total: number; cost: number; profit: number; date: string; time: string; items: number; method: 'Efectivo' | 'Tarjeta'; }
-interface CartItem { product: Product; qty: number; }
-interface CashFlow { id: string; type: 'income' | 'expense'; amount: number; description: string; date: string; category: string; }
+let socket;
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const { logout, isAuthenticated } = useAuth();
+  const { logout, isAuthenticated, token } = useAuth();
   
   // UI General
-  const [activeTab, setActiveTab] = useState<'inventory' | 'whatsapp'>('whatsapp');
+  const [activeTab, setActiveTab] = useState('whatsapp');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [imageFile, setImageFile] = useState(null);
+  const [editingId, setEditingId] = useState(null); // null = Modo Crear, ID = Modo Editar
 
   // Estados Inventario
-  const [inventoryView, setInventoryView] = useState<'pos' | 'products' | 'sales' | 'cash'>('pos');
+  const [inventoryView, setInventoryView] = useState('pos');
   const [prodSearch, setProdSearch] = useState(""); 
-  const [products, setProducts] = useState<Product[]>([
-      { id: '1', name: 'iPhone 15 Pro', price: 1200, cost: 950, stock: 5, category: 'Celulares', sku: 'IP15' },
-      { id: '2', name: 'Funda Silicona', price: 25, cost: 5, stock: 50, category: 'Accesorios', sku: 'CASE01' },
-      { id: '3', name: 'Mica de Cristal', price: 10, cost: 2, stock: 100, category: 'Servicios', sku: 'MICA' }, 
-  ]);
-  const [cart, setCart] = useState<CartItem[]>([]);
-  const [sales, setSales] = useState<Sale[]>([]);
-  const [cashFlow, setCashFlow] = useState<CashFlow[]>([]);
+  const [products, setProducts] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [sales, setSales] = useState([]);
+  const [cashFlow, setCashFlow] = useState([]);
   const [newProd, setNewProd] = useState({ name: '', price: '', cost: '', stock: '', category: 'General', sku: '' });
   const [newMove, setNewMove] = useState({ type: 'income', amount: '', desc: '', cat: 'Ventas' });
 
@@ -58,13 +42,13 @@ export function Dashboard() {
   const [whatsappConnected, setWhatsappConnected] = useState(false);
   const [qrCode, setQrCode] = useState(""); 
   const [loadingMessage, setLoadingMessage] = useState("Conectando...");
-  const [chats, setChats] = useState<Chat[]>([]);
-  const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
-  const [messages, setMessages] = useState<Message[]>([]); 
-  const messagesCache = useRef<{ [chatId: string]: Message[] }>({});
-  const [savedStickers, setSavedStickers] = useState<string[]>([]);
+  const [chats, setChats] = useState([]);
+  const [selectedChat, setSelectedChat] = useState(null);
+  const [messages, setMessages] = useState([]); 
+  const messagesCache = useRef({});
+  const [savedStickers, setSavedStickers] = useState([]);
   const [inputText, setInputText] = useState("");
-  const [editingMsg, setEditingMsg] = useState<Message | null>(null);
+  const [editingMsg, setEditingMsg] = useState(null);
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [showAttachMenu, setShowAttachMenu] = useState(false);
   const [showStickerLibrary, setShowStickerLibrary] = useState(false);
@@ -73,19 +57,65 @@ export function Dashboard() {
   const [showSettings, setShowSettings] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const selectedChatRef = useRef<Chat | null>(null);
-  const messagesEndRef = useRef<null | HTMLDivElement>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null); 
+  const selectedChatRef = useRef(null);
+  const messagesEndRef = useRef(null);
+  const chatContainerRef = useRef(null); 
   const [wallpaper, setWallpaper] = useState("https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png");
 
   useEffect(() => { selectedChatRef.current = selectedChat; }, [selectedChat]);
 
-  // Scroll automático (Solo si NO estamos cargando historial)
+  // Scroll automático
   useEffect(() => { 
     if (messagesEndRef.current && !loadingMore) {
         messagesEndRef.current.scrollIntoView({ behavior: "smooth" }); 
     }
   }, [messages]);
+
+  // --- CONEXIÓN A LARAVEL (CARGAR PRODUCTOS) ---
+  useEffect(() => {
+    if (activeTab === 'inventory') {
+        fetchProducts();
+    }
+  }, [activeTab]);
+
+const fetchProducts = async () => {
+    try {
+        const res = await axios.get(`${API_URL}/productos`);
+        const mappedProducts = res.data.map((p) => ({
+            id: p.id.toString(),
+            name: p.nombre,
+            price: parseFloat(p.precio_venta),
+            cost: parseFloat(p.precio_compra || '0'),
+            stock: p.stock,
+            category: p.categoria || 'General',
+            sku: p.sku || '',
+            // CORRECCIÓN: Agregamos el dominio de Laravel para que se vea la foto
+            imagen: p.imagen ? `http://127.0.0.1:8000${p.imagen}` : null 
+        }));
+        setProducts(mappedProducts);
+    } catch (error) {
+        console.error("Error cargando productos:", error);
+    }
+  };
+
+  const startEditing = (product) => {
+    setEditingId(product.id); // Activamos modo edición
+    setNewProd({
+        name: product.name,
+        price: product.price,
+        cost: product.cost,
+        stock: product.stock,
+        category: product.category,
+        sku: product.sku || ''
+    });
+    setImageFile(null); // Reseteamos el archivo
+  };
+
+  const cancelEditing = () => {
+    setEditingId(null);
+    setNewProd({ name: '', price: '', cost: '', stock: '', category: 'General', sku: '' });
+    setImageFile(null);
+  }
 
   // --- LÓGICA WHATSAPP (SOCKETS) ---
   useEffect(() => {
@@ -95,12 +125,12 @@ export function Dashboard() {
       }
       
       const onConnect = () => setLoadingMessage("Autenticando...");
-      const onQr = (qr: string) => { setQrCode(qr); setWhatsappConnected(false); setLoadingMessage("Escanea el QR"); };
-      const onStatus = (msg: string) => { setLoadingMessage(msg); setQrCode(""); };
-      const onAllChats = (data: Chat[]) => { setChats(data || []); setWhatsappConnected(true); setLoadingMessage(""); };
-      const onStickers = (stickers: string[]) => setSavedStickers(stickers);
+      const onQr = (qr) => { setQrCode(qr); setWhatsappConnected(false); setLoadingMessage("Escanea el QR"); };
+      const onStatus = (msg) => { setLoadingMessage(msg); setQrCode(""); };
+      const onAllChats = (data) => { setChats(data || []); setWhatsappConnected(true); setLoadingMessage(""); };
+      const onStickers = (stickers) => setSavedStickers(stickers);
 
-      const onChatHistory = (data: { chatId: string, messages: Message[] }) => {
+      const onChatHistory = (data) => {
           messagesCache.current[data.chatId] = data.messages;
           if (selectedChatRef.current && data.chatId === selectedChatRef.current.id) { 
               setMessages(data.messages); 
@@ -108,12 +138,10 @@ export function Dashboard() {
           }
       };
 
-      // --- FIX HISTORIAL Y SCROLL ---
-      const onMoreChatHistory = (data: { chatId: string, messages: Message[] }) => {
+      const onMoreChatHistory = (data) => {
           if (data.messages.length > 0) {
               const currentMsgs = messagesCache.current[data.chatId] || [];
               const container = chatContainerRef.current;
-              // Guardar altura previa
               const prevHeight = container ? container.scrollHeight : 0;
 
               const merged = [...data.messages, ...currentMsgs].filter((v,i,a)=>a.findIndex(v2=>(v2.id===v.id))===i);
@@ -121,7 +149,6 @@ export function Dashboard() {
 
               if (selectedChatRef.current && data.chatId === selectedChatRef.current.id) {
                   setMessages(merged);
-                  // Restaurar scroll visualmente
                   setTimeout(() => {
                       if(container) container.scrollTop = container.scrollHeight - prevHeight;
                       setLoadingMore(false);
@@ -130,9 +157,8 @@ export function Dashboard() {
           } else { setLoadingMore(false); }
       };
 
-      const onNewMsg = (data: { chatId: string, msg: Message }) => {
+      const onNewMsg = (data) => {
           const current = messagesCache.current[data.chatId] || [];
-          // Fix Doble Mensaje
           const tempIdx = current.findIndex(m => m.isTemp && m.text === data.msg.text);
           let updated = tempIdx !== -1 ? [...current] : [...current, data.msg];
           if(tempIdx !== -1) updated[tempIdx] = data.msg; 
@@ -164,29 +190,98 @@ export function Dashboard() {
     }
   }, [activeTab]);
 
-  // --- HANDLERS ---
+  // --- HANDLERS WHATSAPP ---
   const handleLogout = () => { socket?.disconnect(); socket = null; logout(); navigate('/'); };
-  const handleSaveSticker = (mediaData: string) => { socket?.emit('save_sticker_to_server', mediaData); alert("Guardado ☁️"); };
-  const handleSendSavedSticker = (mediaData: string) => { if(!selectedChat) return; socket?.emit('send_media', { chatId: selectedChat.id, fileData: mediaData, fileName: 'sticker.webp', caption: '', isSticker: true }); setShowAttachMenu(false); setShowStickerLibrary(false); };
+  const handleSaveSticker = (mediaData) => { socket?.emit('save_sticker_to_server', mediaData); alert("Guardado ☁️"); };
+  const handleSendSavedSticker = (mediaData) => { if(!selectedChat) return; socket?.emit('send_media', { chatId: selectedChat.id, fileData: mediaData, fileName: 'sticker.webp', caption: '', isSticker: true }); setShowAttachMenu(false); setShowStickerLibrary(false); };
   const filteredChats = (chats || []).filter(chat => { const match = (chat.name || "").toLowerCase().includes(searchTerm.toLowerCase()); const archive = viewArchived ? chat.isArchived : !chat.isArchived; return match && archive; });
-  const handleSelectChat = (chat: Chat) => { setSelectedChat(chat); setMobileMenuOpen(false); setShowAttachMenu(false); setShowEmojiPicker(false); setShowStickerLibrary(false); if (messagesCache.current[chat.id]) { setMessages(messagesCache.current[chat.id]); setLoadingHistory(false); } else { setMessages([]); setLoadingHistory(true); socket?.emit('fetch_chat_history', chat.id); } };
+  const handleSelectChat = (chat) => { setSelectedChat(chat); setMobileMenuOpen(false); setShowAttachMenu(false); setShowEmojiPicker(false); setShowStickerLibrary(false); if (messagesCache.current[chat.id]) { setMessages(messagesCache.current[chat.id]); setLoadingHistory(false); } else { setMessages([]); setLoadingHistory(true); socket?.emit('fetch_chat_history', chat.id); } };
   const handleLoadMore = () => { if (messages.length > 0 && selectedChat) { setLoadingMore(true); const oldestMsg = messages[0]; socket?.emit('fetch_more_messages', { chatId: selectedChat.id, lastMsgId: oldestMsg.serializedId }); } };
-  const handleSendMessage = () => { if (!inputText.trim() || !selectedChat) return; if (editingMsg) { socket?.emit('edit_message', { chatId: selectedChat.id, serializedId: editingMsg.serializedId, newText: inputText }); setMessages(prev => prev.map(m => m.id === editingMsg.id ? { ...m, text: inputText } : m)); setEditingMsg(null); } else { const tempMsg: Message = { id: "temp_" + Date.now(), serializedId: "", text: inputText, fromMe: true, time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), ack: 0, isTemp: true, type: 'chat' }; const updated = [...messages, tempMsg]; setMessages(updated); messagesCache.current[selectedChat.id] = updated; socket?.emit('send_message', { chatId: selectedChat.id, text: inputText }); } setInputText(""); setShowEmojiPicker(false); };
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, asSticker: boolean = false) => { if (e.target.files && e.target.files[0] && selectedChat) { const file = e.target.files[0]; const reader = new FileReader(); reader.onload = function(evt) { const base64 = evt.target?.result as string; socket?.emit('send_media', { chatId: selectedChat.id, fileData: base64, fileName: file.name, caption: inputText, isSticker: asSticker }); setShowAttachMenu(false); setInputText(""); }; reader.readAsDataURL(file); } };
+  const handleSendMessage = () => { if (!inputText.trim() || !selectedChat) return; if (editingMsg) { socket?.emit('edit_message', { chatId: selectedChat.id, serializedId: editingMsg.serializedId, newText: inputText }); setMessages(prev => prev.map(m => m.id === editingMsg.id ? { ...m, text: inputText } : m)); setEditingMsg(null); } else { const tempMsg = { id: "temp_" + Date.now(), serializedId: "", text: inputText, fromMe: true, time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), ack: 0, isTemp: true, type: 'chat' }; const updated = [...messages, tempMsg]; setMessages(updated); messagesCache.current[selectedChat.id] = updated; socket?.emit('send_message', { chatId: selectedChat.id, text: inputText }); } setInputText(""); setShowEmojiPicker(false); };
+  
+  const handleFileUpload = (e, asSticker = false) => { 
+      if (e.target.files && e.target.files[0] && selectedChat) { 
+          const file = e.target.files[0]; 
+          const reader = new FileReader(); 
+          reader.onload = function(evt) { 
+              const base64 = evt.target?.result; 
+              socket?.emit('send_media', { chatId: selectedChat.id, fileData: base64, fileName: file.name, caption: inputText, isSticker: asSticker }); 
+              setShowAttachMenu(false); 
+              setInputText(""); 
+          }; 
+          reader.readAsDataURL(file); 
+      } 
+  };
+
   const handleSendContact = () => { const number = prompt("Número:"); if(number && selectedChat) { socket?.emit('send_contact', { chatId: selectedChat.id, contactNumber: number }); setShowAttachMenu(false); } }
-  const handleJumpToPrivate = (authorId: string | undefined, authorName: string | undefined) => { if (!authorId) return; const existingChat = chats.find(c => c.id === authorId); if (existingChat) { handleSelectChat(existingChat); } else { const tempChat: Chat = { id: authorId, name: authorName || authorId.split('@')[0], avatar: '', lastMsg: '', time: '', unread: 0, isArchived: false, isGroup: false }; setChats(prev => [tempChat, ...prev]); handleSelectChat(tempChat); } };
+  const handleJumpToPrivate = (authorId, authorName) => { if (!authorId) return; const existingChat = chats.find(c => c.id === authorId); if (existingChat) { handleSelectChat(existingChat); } else { const tempChat = { id: authorId, name: authorName || authorId.split('@')[0], avatar: '', lastMsg: '', time: '', unread: 0, isArchived: false, isGroup: false }; setChats(prev => [tempChat, ...prev]); handleSelectChat(tempChat); } };
   const handleNewChat = () => { if(searchTerm && !isNaN(Number(searchTerm))) { const tempId = `521${searchTerm}@c.us`; const tempChat = { id: tempId, name: searchTerm, lastMsg: '', time: '', unread: 0, avatar: '', isArchived: false, isGroup: false }; if (!chats.find(c => c.id === tempId)) setChats(prev => [tempChat, ...prev]); handleSelectChat(tempChat); socket?.emit('check_number', `521${searchTerm}`); } };
-  const handleDelete = (msg: Message) => { if(selectedChat && confirm("¿Borrar?")) { socket?.emit('delete_message', { chatId: selectedChat.id, serializedId: msg.serializedId }); setMessages(prev => prev.filter(m => m.id !== msg.id)); } };
+  const handleDelete = (msg) => { if(selectedChat && confirm("¿Borrar?")) { socket?.emit('delete_message', { chatId: selectedChat.id, serializedId: msg.serializedId }); setMessages(prev => prev.filter(m => m.id !== msg.id)); } };
 
   // --- LÓGICA INVENTARIO ---
-  const getFinalPrice = (product: Product) => (product.discount && product.discount > 0) ? product.price * (1 - product.discount / 100) : product.price;
-  const handleSaveProduct = () => { if(!newProd.name || !newProd.price) return; const newProduct: Product = { id: Date.now().toString(), name: newProd.name, price: Number(newProd.price), cost: Number(newProd.cost), stock: Number(newProd.stock), category: newProd.category, sku: newProd.sku, discount: newProd.discount ? Number(newProd.discount) : undefined }; setProducts([...products, newProduct]); setNewProd({ name: '', price: '', cost: '', stock: '', category: 'General', sku: '' }); };
-  const handleDeleteProduct = (id: string) => { if(confirm("¿Eliminar?")) setProducts(products.filter(p => p.id !== id)); };
-  const addToCart = (product: Product) => { if(product.stock <= 0) return; const existing = cart.find(c => c.product.id === product.id); if (existing) { if(existing.qty >= product.stock) { alert("Stock límite"); return; } setCart(cart.map(c => c.product.id === product.id ? { ...c, qty: c.qty + 1 } : c)); } else { setCart([...cart, { product, qty: 1 }]); } };
-  const removeFromCart = (productId: string) => setCart(cart.filter(item => item.product.id !== productId));
-  const updateCartQty = (productId: string, newQty: number) => { if (newQty < 1) { removeFromCart(productId); return; } const prod = products.find(p => p.id === productId); if (prod && newQty > prod.stock) return; setCart(cart.map(item => item.product.id === productId ? { ...item, qty: newQty } : item)); };
-  const handleCheckout = () => { const total = cart.reduce((acc, item) => acc + (getFinalPrice(item.product) * item.qty), 0); const cost = cart.reduce((acc, item) => acc + (item.product.cost * item.qty), 0); const profit = total - cost; if (total === 0) return; const updatedProducts = products.map(p => { const item = cart.find(c => c.product.id === p.id); return item ? { ...p, stock: p.stock - item.qty } : p; }); setProducts(updatedProducts); const now = new Date(); const newSale: Sale = { id: Date.now().toString(), total, cost, profit, date: now.toLocaleDateString(), time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), items: cart.reduce((a,b) => a + b.qty, 0), method: 'Efectivo' }; setSales([newSale, ...sales]); const newCashEntry: CashFlow = { id: 'CF-' + Date.now(), type: 'income', amount: total, description: `Venta #${newSale.id.slice(-4)}`, date: newSale.date, category: 'Venta POS' }; setCashFlow([newCashEntry, ...cashFlow]); setCart([]); alert(`✅ Venta: $${total.toFixed(2)}`); };
-  const handleAddTransaction = () => { if (!newMove.amount || !newMove.desc) return; setCashFlow([{ id: Date.now().toString(), type: newMove.type as any, amount: Number(newMove.amount), description: newMove.desc, date: new Date().toLocaleDateString(), category: newMove.cat }, ...cashFlow]); setNewMove({ ...newMove, amount: '', desc: '' }); };
+  const getFinalPrice = (product) => (product.discount && product.discount > 0) ? product.price * (1 - product.discount / 100) : product.price;
+
+  // 1. GUARDAR / EDITAR PRODUCTO
+  const handleSaveProduct = async () => { 
+    if(!newProd.name || !newProd.price) return; 
+    
+    try {
+        const formData = new FormData();
+        formData.append('nombre', newProd.name);
+        formData.append('categoria', newProd.category);
+        formData.append('precio_venta', newProd.price);
+        formData.append('precio_compra', newProd.cost || '0');
+        formData.append('stock', newProd.stock);
+        if(newProd.sku) formData.append('sku', newProd.sku);
+        
+        if (imageFile) {
+            formData.append('imagen', imageFile);
+        }
+
+       if (editingId) {
+            // --- MODO EDICIÓN (SOLUCIÓN DEFINITIVA) ---
+            // 1. Quitamos esta línea (ya no la necesitamos):
+            // formData.append('_method', 'PUT'); 
+            
+            // 2. Cambiamos la URL para apuntar a la ruta especial
+            await axios.post(`${API_URL}/productos/update/${editingId}`, formData);
+            
+            alert("Producto Actualizado Correctamente ✅");
+        } else {
+            // --- MODO CREACIÓN (Se queda igual) ---
+            await axios.post(`${API_URL}/productos`, formData);
+            alert("Producto Creado ✅");
+        }
+        fetchProducts(); 
+        cancelEditing(); 
+
+    } catch (error) {
+        console.error("Error:", error);
+        alert("Error al guardar.");
+    }
+  };
+
+  // 2. BORRAR PRODUCTO
+  const handleDeleteProduct = async (id) => { 
+    if(confirm("¿Eliminar de la base de datos?")) {
+        try {
+            await axios.delete(`${API_URL}/productos/${id}`);
+            setProducts(products.filter(p => p.id !== id));
+        } catch (error) {
+           console.error("Error borrando", error);
+           setProducts(products.filter(p => p.id !== id));
+        }
+    } 
+  };
+
+  const addToCart = (product) => { if(product.stock <= 0) return; const existing = cart.find(c => c.product.id === product.id); if (existing) { if(existing.qty >= product.stock) { alert("Stock límite"); return; } setCart(cart.map(c => c.product.id === product.id ? { ...c, qty: c.qty + 1 } : c)); } else { setCart([...cart, { product, qty: 1 }]); } };
+  const removeFromCart = (productId) => setCart(cart.filter(item => item.product.id !== productId));
+  const updateCartQty = (productId, newQty) => { if (newQty < 1) { removeFromCart(productId); return; } const prod = products.find(p => p.id === productId); if (prod && newQty > prod.stock) return; setCart(cart.map(item => item.product.id === productId ? { ...item, qty: newQty } : item)); };
+
+  const handleCheckout = () => { const total = cart.reduce((acc, item) => acc + (getFinalPrice(item.product) * item.qty), 0); const cost = cart.reduce((acc, item) => acc + (item.product.cost * item.qty), 0); const profit = total - cost; if (total === 0) return; const updatedProducts = products.map(p => { const item = cart.find(c => c.product.id === p.id); return item ? { ...p, stock: p.stock - item.qty } : p; }); setProducts(updatedProducts); const now = new Date(); const newSale = { id: Date.now().toString(), total, cost, profit, date: now.toLocaleDateString(), time: now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), items: cart.reduce((a,b) => a + b.qty, 0), method: 'Efectivo' }; setSales([newSale, ...sales]); const newCashEntry = { id: 'CF-' + Date.now(), type: 'income', amount: total, description: `Venta #${newSale.id.slice(-4)}`, date: newSale.date, category: 'Venta POS' }; setCashFlow([newCashEntry, ...cashFlow]); setCart([]); alert(`✅ Venta: $${total.toFixed(2)}`); };
+
+  const handleAddTransaction = () => { if (!newMove.amount || !newMove.desc) return; setCashFlow([{ id: Date.now().toString(), type: newMove.type, amount: Number(newMove.amount), description: newMove.desc, date: new Date().toLocaleDateString(), category: newMove.cat }, ...cashFlow]); setNewMove({ ...newMove, amount: '', desc: '' }); };
+
   const filteredProducts = products.filter(p => p.name.toLowerCase().includes(prodSearch.toLowerCase()) || p.sku?.toLowerCase().includes(prodSearch.toLowerCase()));
   const totalIncome = cashFlow.filter(c => c.type === 'income').reduce((a,b) => a + b.amount, 0);
   const totalExpense = cashFlow.filter(c => c.type === 'expense').reduce((a,b) => a + b.amount, 0);
@@ -330,34 +425,151 @@ export function Dashboard() {
                              <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><ClipboardList size={20}/> Inventario Actual</h3>
                              <div className="overflow-y-auto flex-1 custom-scrollbar">
                                  <table className="w-full text-sm text-left">
-                                     <thead className="text-slate-400 border-b border-slate-700 sticky top-0 bg-slate-900"><tr><th className="pb-3">Nombre</th><th className="pb-3">Costo</th><th className="pb-3">Precio</th><th className="pb-3">Stock</th><th className="pb-3 text-right">Acción</th></tr></thead>
-                                     <tbody className="divide-y divide-slate-800">
-                                         {products.map(p => (
-                                             <tr key={p.id} className="hover:bg-slate-800/50">
-                                                 <td className="py-3 font-medium">{p.name}</td>
-                                                 <td className="py-3 text-slate-400">${p.cost}</td>
-                                                 <td className="py-3 text-green-400 font-bold">${p.price}</td>
-                                                 <td className="py-3"><span className={`px-2 py-1 rounded text-xs font-bold ${p.stock < 5 ? 'bg-red-500/20 text-red-400' : 'bg-slate-800 text-slate-300'}`}>{p.stock}</span></td>
-                                                 <td className="py-3 text-right"><button onClick={() => handleDeleteProduct(p.id)} className="text-red-400 hover:bg-red-500/10 p-2 rounded"><Trash2 size={16}/></button></td>
-                                             </tr>
-                                         ))}
-                                     </tbody>
-                                 </table>
+    <thead className="text-slate-400 border-b border-slate-700 sticky top-0 bg-slate-900">
+        <tr>
+            <th className="pb-3 pl-2">Img</th> {/* <--- NUEVA COLUMNA HEADER */}
+            <th className="pb-3">Nombre</th>
+            <th className="pb-3">Costo</th>
+            <th className="pb-3">Precio</th>
+            <th className="pb-3">Stock</th>
+            <th className="pb-3 text-right">Acción</th>
+        </tr>
+    </thead>
+    <tbody className="divide-y divide-slate-800">
+        {products.map(p => (
+            <tr key={p.id} className="hover:bg-slate-800/50">
+                {/* --- NUEVA CELDA DE IMAGEN --- */}
+                <td className="py-3 pl-2">
+                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-slate-800 border border-slate-700">
+                        {p.imagen ? (
+                            <img src={p.imagen} alt={p.name} className="w-full h-full object-cover" />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center text-slate-500">
+                                <ImageIcon size={16} />
+                            </div>
+                        )}
+                    </div>
+                </td>
+                
+                {/* Resto de datos */}
+                <td className="py-3 font-medium">{p.name}</td>
+                <td className="py-3 text-slate-400">${p.cost}</td>
+                <td className="py-3 text-green-400 font-bold">${p.price}</td>
+                <td className="py-3">
+                    <span className={`px-2 py-1 rounded text-xs font-bold ${p.stock < 5 ? 'bg-red-500/20 text-red-400' : 'bg-slate-800 text-slate-300'}`}>
+                        {p.stock}
+                    </span>
+                </td>
+                <td className="py-3 text-right flex justify-end gap-2">
+                    <button 
+                        onClick={() => startEditing(p)} 
+                        className="text-blue-400 hover:bg-blue-500/10 p-2 rounded transition-colors"
+                        title="Editar"
+                    >
+                        <Edit2 size={16}/>
+                    </button>
+
+                    <button 
+                        onClick={() => handleDeleteProduct(p.id)} 
+                        className="text-red-400 hover:bg-red-500/10 p-2 rounded transition-colors"
+                        title="Eliminar"
+                    >
+                        <Trash2 size={16}/>
+                    </button>
+                </td>
+            </tr>
+        ))}
+    </tbody>
+</table>
                              </div>
                          </div>
+                         
                          <div className="w-full md:w-80 bg-slate-900 border border-slate-800 rounded-xl p-6 h-fit shrink-0">
-                             <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-blue-400"><PlusCircle/> Nuevo Producto</h3>
-                             <div className="space-y-3">
-                                 <div className="space-y-1"><label className="text-xs text-slate-400 uppercase font-bold">Nombre</label><input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" value={newProd.name} onChange={e => setNewProd({...newProd, name: e.target.value})}/></div>
-                                 <div className="space-y-1"><label className="text-xs text-slate-400 uppercase font-bold">SKU (Opcional)</label><input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" value={newProd.sku} onChange={e => setNewProd({...newProd, sku: e.target.value})}/></div>
-                                 <div className="grid grid-cols-2 gap-3">
-                                     <div className="space-y-1"><label className="text-xs text-slate-400 uppercase font-bold">Costo</label><input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" type="number" value={newProd.cost} onChange={e => setNewProd({...newProd, cost: e.target.value})}/></div>
-                                     <div className="space-y-1"><label className="text-xs text-slate-400 uppercase font-bold">Precio</label><input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" type="number" value={newProd.price} onChange={e => setNewProd({...newProd, price: e.target.value})}/></div>
-                                 </div>
-                                 <div className="space-y-1"><label className="text-xs text-slate-400 uppercase font-bold">Stock Inicial</label><input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" type="number" value={newProd.stock} onChange={e => setNewProd({...newProd, stock: e.target.value})}/></div>
-                                 <button onClick={handleSaveProduct} className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded mt-2 shadow-lg shadow-blue-600/20">Guardar Producto</button>
-                             </div>
-                         </div>
+                            {/* TÍTULO DINÁMICO */}
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2 text-blue-400">
+                                {editingId ? <Edit2 size={20}/> : <PlusCircle size={20}/>} 
+                                {editingId ? "Editar Producto" : "Nuevo Producto"}
+                            </h3>
+                            
+                            <div className="space-y-3">
+                                {/* Nombre */}
+                                <div className="space-y-1">
+                                    <label className="text-xs text-slate-400 uppercase font-bold">Nombre</label>
+                                    <input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" value={newProd.name} onChange={e => setNewProd({ ...newProd, name: e.target.value })} />
+                                </div>
+
+                                {/* SKU */}
+                                <div className="space-y-1">
+                                    <label className="text-xs text-slate-400 uppercase font-bold">SKU (Opcional)</label>
+                                    <input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" value={newProd.sku} onChange={e => setNewProd({ ...newProd, sku: e.target.value })} />
+                                </div>
+
+                                {/* Costo y Precio */}
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                        <label className="text-xs text-slate-400 uppercase font-bold">Costo</label>
+                                        <input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" type="number" value={newProd.cost} onChange={e => setNewProd({ ...newProd, cost: e.target.value })} />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-xs text-slate-400 uppercase font-bold">Precio</label>
+                                        <input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" type="number" value={newProd.price} onChange={e => setNewProd({ ...newProd, price: e.target.value })} />
+                                    </div>
+                                </div>
+
+                                {/* Stock */}
+                                <div className="space-y-1">
+                                    <label className="text-xs text-slate-400 uppercase font-bold">Stock Inicial</label>
+                                    <input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white outline-none focus:border-blue-500" type="number" value={newProd.stock} onChange={e => setNewProd({ ...newProd, stock: e.target.value })} />
+                                </div>
+
+                                {/* INPUT DE IMAGEN */}
+                                <div className="space-y-1">
+                                    <label className="text-xs text-slate-400 uppercase font-bold">
+                                        {editingId ? "Cambiar Imagen (Opcional)" : "Imagen del Producto"}
+                                    </label>
+                                    <label className="flex items-center justify-center w-full h-20 border-2 border-dashed border-slate-700 rounded-lg cursor-pointer hover:border-blue-500 hover:bg-slate-800 transition-all">
+                                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                                            {imageFile ? (
+                                                <p className="text-sm text-green-400 font-bold truncate px-2">{imageFile.name}</p>
+                                            ) : (
+                                                <>
+                                                    <ImageIcon className="w-6 h-6 text-slate-400 mb-1" />
+                                                    <p className="text-xs text-slate-500">Click para subir foto</p>
+                                                </>
+                                            )}
+                                        </div>
+                                        <input
+                                            type="file"
+                                            className="hidden"
+                                            accept="image/*"
+                                            onChange={(e) => {
+                                                if (e.target.files && e.target.files[0]) {
+                                                    setImageFile(e.target.files[0]);
+                                                }
+                                            }}
+                                        />
+                                    </label>
+                                </div>
+
+                                {/* BOTONES DE ACCIÓN */}
+                                <div className="flex gap-2 mt-2">
+                                    {editingId && (
+                                        <button 
+                                            onClick={cancelEditing} 
+                                            className="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2 rounded"
+                                        >
+                                            Cancelar
+                                        </button>
+                                    )}
+                                    <button 
+                                        onClick={handleSaveProduct} 
+                                        className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded shadow-lg shadow-blue-600/20"
+                                    >
+                                        {editingId ? "Actualizar" : "Guardar"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
                      </div>
                  )}
 
@@ -408,7 +620,7 @@ export function Dashboard() {
                              <h3 className="font-bold mb-4">Registrar Movimiento</h3>
                              <div className="space-y-3">
                                  <div className="flex gap-2">
-                                     <select className="bg-slate-800 border border-slate-700 rounded text-sm text-white p-2 w-1/3" value={newMove.type} onChange={e => setNewMove({...newMove, type: e.target.value as any})}><option value="income">Ingreso</option><option value="expense">Gasto</option></select>
+                                     <select className="bg-slate-800 border border-slate-700 rounded text-sm text-white p-2 w-1/3" value={newMove.type} onChange={e => setNewMove({...newMove, type: e.target.value})}><option value="income">Ingreso</option><option value="expense">Gasto</option></select>
                                      <input className="bg-slate-800 border border-slate-700 rounded text-sm text-white p-2 w-2/3" placeholder="Monto" type="number" value={newMove.amount} onChange={e => setNewMove({...newMove, amount: e.target.value})}/>
                                  </div>
                                  <input className="w-full bg-slate-800 border border-slate-700 p-2 rounded text-white text-sm" placeholder="Descripción" value={newMove.desc} onChange={e => setNewMove({...newMove, desc: e.target.value})}/>

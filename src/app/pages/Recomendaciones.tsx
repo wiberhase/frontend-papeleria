@@ -1,240 +1,130 @@
-// src/pages/Recomendaciones.tsx
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
-  Star, Trophy, Quote, ArrowUpRight, 
-  Crown, Sparkles, Zap, Gamepad2, 
-  BookOpen, Monitor, Printer, Palette, Wrench 
+  Search, ArrowLeft, ChevronRight, 
+  Sparkles, Tag, Layers, Zap 
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
-export default function Recomendaciones() {
+// --- DATOS (Mismos que el Header para consistencia) ---
+const topCategorias = [
+  { id: 1, label: "OFERTAS", img: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&q=80", color: "from-red-600 to-orange-500", icon: <Tag/> },
+  { id: 2, label: "IMPRESIÓN", img: "https://images.unsplash.com/photo-1562564055-71e051d33c19?w=600&q=80", color: "from-blue-600 to-cyan-500", icon: <Layers/> },
+  { id: 3, label: "ARTE Y DISEÑO", img: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=600&q=80", color: "from-green-600 to-emerald-500", icon: <Sparkles/> },
+  { id: 4, label: "TECNOLOGÍA", img: "https://images.unsplash.com/photo-1518770660439-4636190af475?w=600&q=80", color: "from-purple-600 to-pink-500", icon: <Zap/> },
+];
+
+const listaGeneros = [
+  { titulo: "Escolar y Oficina", items: ["Cuadernos", "Bolígrafos", "Archivadores", "Calculadoras", "Mochilas", "Agendas", "Notas Adhesivas", "Organizadores"] },
+  { titulo: "Tecnología", items: ["Periféricos", "Almacenamiento", "Cables", "Audio", "Gaming", "Mousepads", "Teclados", "Webcams"] },
+  { titulo: "Impresión y Papel", items: ["Papel Bond", "Cartulinas", "Fotocopiado", "Gran Formato", "Plotter", "Tinta Continua", "Láser", "Fotográfico"] },
+  { titulo: "Arte y Manualidades", items: ["Lienzos", "Pinceles", "Pegamentos", "Hojas de Color", "Acrílicos", "Oleos", "Caballetes", "Sketchbooks"] },
+];
+
+export default function Categorias() {
   const navigate = useNavigate();
-
-  const recomendaciones = [
-    {
-      id: 1,
-      titulo: "Combo Gamer Pro",
-      subtitulo: "Teclado Mecánico + Mouse RGB",
-      razon: "La respuesta de los switches azules es adictiva. El sensor del mouse es nivel eSport.",
-      precio: "$1,299",
-      rating: 5,
-      icon: <Gamepad2 size={24} />, 
-      img: "https://images.unsplash.com/photo-1593640408182-31c70c8268f5?q=80&w=800&auto=format&fit=crop",
-      badge: "MVP del Mes",
-      // Cambiado a tonos Azules/Indigo
-      color: "from-blue-600 to-indigo-500", 
-      glow: "group-hover:shadow-blue-500/50" 
-    },
-    {
-      id: 2,
-      titulo: "Kit Universitario",
-      subtitulo: "Mochila + Útiles Premium",
-      razon: "Impermeable y con compartimento acolchado para laptop. Resiste el trato rudo diario.",
-      precio: "$850",
-      rating: 5,
-      icon: <BookOpen size={24} />,
-      img: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?q=80&w=800&auto=format&fit=crop",
-      badge: "Top Estudiantes",
-      // Tonos Cyan/Sky
-      color: "from-cyan-500 to-blue-400", 
-      glow: "group-hover:shadow-cyan-500/50"
-    },
-    {
-      id: 3,
-      titulo: "Silla Ergoline X1",
-      subtitulo: "Soporte Lumbar 24/7",
-      razon: "Si pasas más de 6 horas sentado, tu espalda necesita esto. Malla transpirable real.",
-      precio: "$2,400",
-      rating: 4,
-      icon: <Monitor size={24} />,
-      img: "https://images.unsplash.com/photo-1505843490538-5133c6c7d0e1?q=80&w=800&auto=format&fit=crop",
-      badge: "Salud & Confort",
-      // Tonos Teal/Esmeralda (fríos)
-      color: "from-teal-400 to-emerald-500", 
-      glow: "group-hover:shadow-teal-500/50"
-    },
-    {
-      id: 4,
-      titulo: "Impresora EcoTank",
-      subtitulo: "Ahorro Masivo de Tinta",
-      razon: "Olvídate de los cartuchos caros. Una recarga dura meses. Ideal para tesis.",
-      precio: "$4,500",
-      rating: 5,
-      icon: <Printer size={24} />,
-      img: "https://images.unsplash.com/photo-1562564055-71e051d33c19?q=80&w=800&auto=format&fit=crop",
-      badge: "Best Seller",
-      // Tonos Violeta/Indigo
-      color: "from-violet-500 to-indigo-500", 
-      glow: "group-hover:shadow-violet-500/50"
-    },
-    {
-      id: 5,
-      titulo: "Pack Artista Pro",
-      subtitulo: "Lienzos + Acrílicos",
-      razon: "Pigmentos de alta densidad. Los colores no se apagan al secarse.",
-      precio: "$600",
-      rating: 5,
-      icon: <Palette size={24} />,
-      img: "https://images.unsplash.com/photo-1513364776144-60967b0f800f?q=80&w=800&auto=format&fit=crop",
-      badge: "Calidad Museo",
-      // Tonos Fuchsia/Purple
-      color: "from-fuchsia-500 to-purple-600", 
-      glow: "group-hover:shadow-fuchsia-500/50"
-    },
-    {
-      id: 6,
-      titulo: "Mantenimiento VIP",
-      subtitulo: "Servicio Técnico",
-      razon: "Limpieza profunda y pasta térmica de plata. Tu PC volará como nueva.",
-      precio: "$350",
-      rating: 5,
-      icon: <Wrench size={24} />,
-      img: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?q=80&w=800&auto=format&fit=crop",
-      badge: "Servicio Estrella",
-      // Tonos Sky/Blue
-      color: "from-sky-400 to-blue-600", 
-      glow: "group-hover:shadow-sky-500/50"
-    }
-  ];
+  const [searchTerm, setSearchTerm] = useState("");
 
   return (
-    // Base oscura igual que categorías
-    <div className="min-h-screen bg-[#111827] text-white p-6 md:p-10 relative overflow-hidden font-sans">
+    <div className="min-h-screen bg-[#020617] text-white font-sans selection:bg-[#66c0f4]/30 pb-24">
       
-      {/* 1. TEXTURA DE FONDO (Noise Effect) */}
-      <div className="fixed inset-0 opacity-[0.04] pointer-events-none z-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay"></div>
-
-      {/* 2. LUCES AMBIENTALES (Tonos AZULES / CYAN) */}
-      <div className="absolute top-0 left-1/4 -translate-x-1/2 w-[800px] h-[500px] bg-cyan-900/20 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-blue-900/10 rounded-full blur-[100px] pointer-events-none" />
-
-      <div className="container mx-auto max-w-7xl relative z-10">
-        
-        {/* HEADER ÉPICO AZULADO */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 border-b border-gray-800 pb-8">
-          <div className="max-w-2xl">
-            {/* Badge Header Azul */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-bold tracking-[0.2em] uppercase mb-6 backdrop-blur-md shadow-[0_0_15px_rgba(34,211,238,0.2)]">
-              <Crown size={14} />
-              <span>Selección Oficial Orozco</span>
-            </div>
-            {/* Título Gradiente Blanco a Azul */}
-            <h1 className="text-5xl md:text-7xl font-black text-white mb-2 tracking-tighter leading-[0.9]">
-              NUESTROS
-               <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-blue-500">
-                {' '}FAVORITOS
-              </span>
-            </h1>
-          </div>
-          <div className="mt-6 md:mt-0 flex flex-col items-end">
-             <p className="text-gray-400 text-sm md:text-base max-w-xs text-right leading-relaxed mb-4 border-r-4 border-cyan-500/50 pr-4 italic">
-              "Si no lo usaríamos nosotros, <br/> no te lo vendemos a ti."
-            </p>
-          </div>
+      {/* 1. HEADER DE PÁGINA (Con Botón Regresar) */}
+      <div className="sticky top-0 z-30 bg-[#020617]/90 backdrop-blur-md border-b border-[#2a3f5f] px-4 py-4 shadow-2xl">
+        <div className="flex items-center gap-3 mb-4">
+          <button onClick={() => navigate(-1)} className="p-2 -ml-2 rounded-full hover:bg-white/10 text-gray-400 hover:text-white transition-colors">
+            <ArrowLeft size={24} />
+          </button>
+          <h1 className="text-2xl font-black tracking-tight text-white">Explorar <span className="text-[#66c0f4]">Catálogo</span></h1>
         </div>
 
-        {/* GRID DE RECOMENDACIONES (Estilo Categorías Elevado) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {recomendaciones.map((item) => (
-            <div 
-              key={item.id}
-              onClick={() => navigate('/ofertas')} 
-              className="group relative h-[500px] w-full rounded-[2.5rem] overflow-hidden cursor-pointer bg-[#0f1623] shadow-2xl"
-            >
-              {/* IMAGEN CINEMATOGRÁFICA */}
-              <div className="absolute inset-0 bg-gray-900">
+        {/* Barra de Búsqueda Grande */}
+        <div className="relative group">
+          <div className="absolute -inset-0.5 bg-gradient-to-r from-[#66c0f4] to-blue-600 rounded-xl blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
+          <div className="relative flex items-center bg-[#171a21] rounded-xl border border-[#2a3f5f] focus-within:border-[#66c0f4] transition-colors shadow-lg">
+            <Search size={20} className="ml-4 text-gray-500" />
+            <input 
+              type="text" 
+              placeholder="Buscar productos, marcas, categorías..." 
+              className="w-full bg-transparent px-4 py-3.5 text-sm focus:outline-none text-white placeholder-gray-500"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-6 space-y-10">
+
+        {/* 2. SECCIÓN DESTACADA (Tarjetas Grandes Estilo Steam) */}
+        <section>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="h-5 w-1 bg-[#66c0f4] rounded-full" />
+            <h2 className="text-sm font-bold text-gray-400 uppercase tracking-widest">Departamentos Principales</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {topCategorias.map((cat) => (
+              <div key={cat.id} className="group relative h-32 md:h-48 rounded-2xl overflow-hidden cursor-pointer border border-[#2a3f5f] hover:border-[#66c0f4]/50 shadow-lg transition-all hover:scale-[1.02]">
+                {/* Imagen de Fondo */}
                 <img 
-                  src={item.img} 
-                  alt={item.titulo}
-                  className="w-full h-full object-cover transition-transform duration-[0.8s] ease-[cubic-bezier(0.33,1,0.68,1)] group-hover:scale-110 group-hover:rotate-1 opacity-60 group-hover:opacity-100"
+                  src={cat.img} 
+                  alt={cat.label} 
+                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-60 group-hover:opacity-100" 
                 />
-              </div>
-
-              {/* GRADIENTE */}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-[#020617]/40 to-transparent transition-opacity duration-500 group-hover:opacity-90" />
-
-              {/* BORDE INTERIOR */}
-              <div className="absolute inset-0 border border-white/10 rounded-[2.5rem] group-hover:border-white/20 transition-colors z-20 pointer-events-none" />
-
-              {/* BADGE FLOTANTE (Esquina superior derecha) */}
-              <div className="absolute top-6 right-6 z-30">
-                 <div className="bg-white/10 backdrop-blur-md border border-white/20 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest flex items-center gap-1 shadow-xl">
-                   <Trophy size={12} className="text-cyan-400" /> {item.badge}
-                 </div>
-              </div>
-
-              {/* CONTENIDO FLOTANTE */}
-              <div className="absolute inset-0 p-8 flex flex-col justify-end z-30">
                 
-                {/* ICONO DE CATEGORÍA (Cubo de cristal flotante) */}
-                <div className={`
-                  w-14 h-14 rounded-2xl flex items-center justify-center mb-auto
-                  bg-white/10 backdrop-blur-xl border border-white/20
-                  group-hover:bg-gradient-to-br ${item.color} group-hover:border-transparent
-                  transition-all duration-500 ease-out shadow-2xl ${item.glow}
-                  transform group-hover:translate-y-2
-                `}>
-                  <div className="text-white transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-12">
-                    {item.icon}
-                  </div>
-                </div>
+                {/* Gradiente de Color */}
+                <div className={`absolute inset-0 bg-gradient-to-r ${cat.color} mix-blend-overlay opacity-80 group-hover:opacity-60 transition-opacity`} />
+                
+                {/* Overlay Oscuro para texto */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-                {/* INFO PRINCIPAL (Siempre visible pero se mueve) */}
-                <div className="relative transform transition-transform duration-500 translate-y-12 group-hover:translate-y-0">
-                  
-                  {/* PRECIO Y RATING */}
-                  <div className="flex justify-between items-end mb-2">
-                     <span className={`text-xs font-bold uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r ${item.color}`}>
-                       {item.subtitulo}
-                     </span>
-                     <div className="flex gap-0.5 text-cyan-400">
-                        {[...Array(item.rating)].map((_, i) => <Star key={i} size={12} fill="currentColor" />)}
-                     </div>
-                  </div>
-
-                  <h3 className="text-3xl font-bold text-white mb-2 leading-none group-hover:text-white transition-all">
-                    {item.titulo}
-                  </h3>
-                  
-                  <div className="flex items-baseline gap-2 mb-4">
-                     <span className="text-2xl font-bold text-white">{item.precio}</span>
-                  </div>
-                  
-                  {/* DESPLIEGUE: OPINIÓN DEL EXPERTO (Animación Reveal) */}
-                  <div className="overflow-hidden h-0 group-hover:h-auto transition-all duration-500 ease-out opacity-0 group-hover:opacity-100">
-                    
-                    {/* Línea divisoria */}
-                    <div className="h-px w-full bg-white/10 mb-4" />
-
-                    <div className="relative pl-4 border-l-2 border-cyan-500 mb-6">
-                      <Quote size={16} className="absolute -top-2 left-4 text-gray-500 opacity-50" />
-                      <p className="text-gray-300 text-sm font-medium leading-relaxed italic">
-                        "{item.razon}"
-                      </p>
+                {/* Contenido */}
+                <div className="absolute inset-0 flex items-center justify-between p-6">
+                  <div className="flex items-center gap-3">
+                    <div className="p-3 rounded-xl bg-white/10 backdrop-blur-sm border border-white/20 text-white shadow-xl">
+                      {cat.icon}
                     </div>
-
-                    {/* Botón de Acción Magnético */}
-                    <button className={`
-                      w-full py-3 rounded-xl font-bold text-sm text-white
-                      bg-gradient-to-r ${item.color} 
-                      hover:shadow-lg hover:brightness-110
-                      transition-all duration-300 flex items-center justify-center gap-2 group/btn
-                    `}>
-                      Ver Detalles 
-                      <ArrowUpRight size={18} className="transition-transform group-hover/btn:translate-x-1 group-hover/btn:-translate-y-1" />
-                    </button>
+                    <span className="text-xl md:text-2xl font-black text-white uppercase tracking-tight drop-shadow-lg">
+                      {cat.label}
+                    </span>
                   </div>
-                  
+                  <ChevronRight className="text-white/50 group-hover:text-white group-hover:translate-x-1 transition-all" size={24} />
                 </div>
               </div>
-              
-              {/* Brillo Sutil en la esquina */}
-              <div className="absolute top-0 right-0 p-12 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none">
-                 <Sparkles className="text-white/30" size={50} />
-              </div>
+            ))}
+          </div>
+        </section>
 
-            </div>
-          ))}
-        </div>
+        {/* 3. LISTADO DETALLADO (Estilo Lista Limpia) */}
+        <section>
+          <div className="flex items-center gap-2 mb-6 border-b border-[#2a3f5f] pb-2">
+            <div className="h-5 w-1 bg-gray-600 rounded-full" />
+            <h2 className="text-sm font-bold text-gray-400 uppercase tracking-widest">Todos los Géneros</h2>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+            {listaGeneros.map((grupo, idx) => (
+              <div key={idx} className="bg-[#171a21] p-5 rounded-2xl border border-[#2a3f5f]/50">
+                <h3 className="text-[#66c0f4] font-bold text-lg mb-4 flex items-center gap-2">
+                  {grupo.titulo}
+                </h3>
+                <ul className="space-y-2">
+                  {grupo.items.map((item, i) => (
+                    <li key={i}>
+                      <Link 
+                        to={`/search?q=${item}`} 
+                        className="block px-3 py-2 -mx-3 rounded-lg text-gray-400 hover:text-white hover:bg-[#2a3f5f]/50 transition-colors text-sm font-medium flex justify-between items-center group"
+                      >
+                        {item}
+                        <ChevronRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity text-[#66c0f4]" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+
       </div>
     </div>
   );

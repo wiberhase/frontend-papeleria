@@ -348,11 +348,12 @@ export default function KitBuilder() {
     }
   };
 
-  return (
-    <div style={{ width: '100vw', height: '100vh', background: '#020617', overflow: 'hidden', position: 'relative' }}>
+return (
+    <div className="relative w-full h-screen bg-[#020617] overflow-hidden font-sans select-none">
       
-      <div style={{ position: 'absolute', inset: 0 }}>
-        <Canvas shadows dpr={[1, 1.5]} gl={{ toneMappingExposure: 1.2 }}>
+      {/* 1. CANVAS 3D (Fondo - Intacto) */}
+      <div className="absolute inset-0 z-0">
+        <Canvas shadows dpr={[1, 2]} gl={{ toneMappingExposure: 1.2 }}>
            <color attach="background" args={['#020617']} />
            <Suspense fallback={null}>
               <Scene items={items} setItems={setItems} selectedId={selectedId} setSelectedId={setSelectedId} mode={mode} visibilityMode={visibilityMode} />
@@ -360,120 +361,143 @@ export default function KitBuilder() {
         </Canvas>
       </div>
 
-      {/* Header */}
-      <div className="absolute top-0 w-full p-6 flex justify-between pointer-events-none z-10">
+      {/* 2. HEADER (Ajustado: Textos responsivos) */}
+      <div className="absolute top-0 w-full p-4 md:p-6 flex justify-between items-start pointer-events-none z-20">
          <div className="pointer-events-auto">
-            <h1 className="text-4xl font-black text-white drop-shadow-md">OROZCO <span style={{color: C_ACTIVE}}>COTIZADOR</span></h1>
+            <h1 className="text-2xl md:text-4xl font-black text-white drop-shadow-md leading-tight">
+              OROZCO <br className="md:hidden"/>
+              <span style={{color: C_ACTIVE}}>COTIZADOR</span>
+            </h1>
          </div>
-         <div className="bg-slate-900/90 backdrop-blur border-b-4 border-cyan-500 p-4 rounded-xl shadow-2xl pointer-events-auto">
-            <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest text-right">Total Aprobado</p>
-            <div className="flex items-center text-4xl font-mono font-bold text-white justify-end">
-               <DollarSign size={24} className="text-cyan-500"/>
+         
+         <div className="bg-slate-900/90 backdrop-blur-md border-b-2 md:border-b-4 border-cyan-500 p-2 md:p-4 rounded-xl shadow-2xl pointer-events-auto text-right min-w-[100px] md:min-w-[140px]">
+            <p className="text-[8px] md:text-[10px] text-gray-400 uppercase font-bold tracking-widest">Total Aprobado</p>
+            <div className="flex items-center justify-end text-xl md:text-4xl font-mono font-bold text-white gap-1">
+               <DollarSign className="text-cyan-500 w-4 h-4 md:w-6 md:h-6"/>
                {totalPrice.toLocaleString()}
             </div>
          </div>
       </div>
 
-      {/* Paneles Laterales */}
-      <div className="absolute left-6 top-1/2 -translate-y-1/2 z-10 flex flex-col gap-4 pointer-events-auto">
-         <div className="bg-slate-900/95 backdrop-blur p-3 rounded-2xl border border-white/10 shadow-xl flex flex-col gap-2">
-            <p className="text-[9px] text-gray-500 font-bold text-center mb-1">GIZMOS</p>
-            <GizmoBtn active={mode === 'translate'} onClick={() => setMode('translate')} icon={<Move size={20}/>} label="Mover" />
-            <GizmoBtn active={mode === 'rotate'} onClick={() => setMode('rotate')} icon={<Rotate3d size={20}/>} label="Rotar" />
-            <GizmoBtn active={mode === 'scale'} onClick={() => setMode('scale')} icon={<Maximize size={20}/>} label="Escalar" />
+      {/* 3. BARRA LATERAL IZQUIERDA (Ajustado: Más pequeña en móvil) */}
+      <div className="absolute left-3 top-24 md:left-6 md:top-1/2 md:-translate-y-1/2 z-10 flex flex-col gap-3 pointer-events-auto">
+         <div className="bg-slate-900/95 backdrop-blur p-2 md:p-3 rounded-xl md:rounded-2xl border border-white/10 shadow-xl flex flex-col gap-2">
+            <p className="text-[7px] md:text-[9px] text-gray-500 font-bold text-center mb-1">GIZMOS</p>
+            <GizmoBtn active={mode === 'translate'} onClick={() => setMode('translate')} icon={<Move size={18}/>} label="Mover" />
+            <GizmoBtn active={mode === 'rotate'} onClick={() => setMode('rotate')} icon={<Rotate3d size={18}/>} label="Rotar" />
+            <GizmoBtn active={mode === 'scale'} onClick={() => setMode('scale')} icon={<Maximize size={18}/>} label="Escalar" />
          </div>
-         <div className="bg-slate-900/95 backdrop-blur p-3 rounded-2xl border border-white/10 shadow-xl flex flex-col gap-2">
-            <p className="text-[9px] text-gray-500 font-bold text-center mb-1">VISIBILIDAD</p>
-            <GizmoBtn active={visibilityMode === 'all'} onClick={() => setVisibilityMode('all')} icon={<ListFilter size={20}/>} label="Todos" />
-            <GizmoBtn active={visibilityMode === 'included'} onClick={() => setVisibilityMode('included')} icon={<Eye size={20}/>} label="Incluidos" color={C_ACTIVE} />
-            <GizmoBtn active={visibilityMode === 'excluded'} onClick={() => setVisibilityMode('excluded')} icon={<EyeOff size={20}/>} label="Excluidos" color={C_INACTIVE} />
+         <div className="bg-slate-900/95 backdrop-blur p-2 md:p-3 rounded-xl md:rounded-2xl border border-white/10 shadow-xl flex flex-col gap-2">
+            <p className="text-[7px] md:text-[9px] text-gray-500 font-bold text-center mb-1">VER</p>
+            <GizmoBtn active={visibilityMode === 'all'} onClick={() => setVisibilityMode('all')} icon={<ListFilter size={18}/>} label="Todos" />
+            <GizmoBtn active={visibilityMode === 'included'} onClick={() => setVisibilityMode('included')} icon={<Eye size={18}/>} label="Incluidos" color={C_ACTIVE} />
+            <GizmoBtn active={visibilityMode === 'excluded'} onClick={() => setVisibilityMode('excluded')} icon={<EyeOff size={18}/>} label="Excluidos" color={C_INACTIVE} />
          </div>
       </div>
 
-      {/* Panel Edición */}
-{/* Panel Edición - Solo aparece si el item NO es la mesa */}
-{selectedItem && selectedItem.type !== 'desk' && (
-   <div className="absolute right-6 top-1/2 -translate-y-1/2 z-10 w-64 pointer-events-auto animate-in slide-in-from-right-10 fade-in duration-300">
-      <div className={`bg-slate-900/95 backdrop-blur p-5 rounded-2xl border shadow-2xl ${selectedItem.included ? 'border-cyan-500/50' : 'border-red-500/50'}`}>
-         <p className="text-xs text-cyan-400 font-bold uppercase mb-2">Editar Producto</p>
-         <h3 className="text-white font-bold text-xl mb-6 leading-tight break-words">{selectedItem.name}</h3>
-         
-         <div className="mb-6">
-            <p className="text-[10px] text-gray-400 uppercase mb-2 font-bold tracking-wider">Incluir o no</p>
-            <button onClick={() => updateItemData('included', !selectedItem.included)} className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all shadow-md group ${selectedItem.included ? 'bg-cyan-600 hover:bg-cyan-500 text-white' : 'bg-red-900/80 hover:bg-red-800 text-red-100'}`}>
-               <span className="text-sm font-bold tracking-wide">{selectedItem.included ? 'SI, INCLUIR' : 'NO, EXCLUIR'}</span>
-               <div className="bg-black/20 p-1 rounded-full">{selectedItem.included ? <CheckCircle2 size={18}/> : <XCircle size={18}/>}</div>
-            </button>
-         </div>
-
-         <div className="mb-6">
-            <p className="text-[10px] text-gray-400 uppercase mb-2 font-bold tracking-wider">Precio Unitario</p>
-            <div className="flex items-center bg-black/40 rounded-xl border border-white/10 px-4 py-3 opacity-80">
-               <DollarSign size={16} className="text-gray-500 mr-2"/>
-               <input type="number" value={selectedItem.price} readOnly className="bg-transparent text-gray-300 font-mono font-bold w-full text-lg focus:outline-none cursor-default" />
-               <Lock size={14} className="text-gray-600 ml-2" />
-            </div>
-         </div>
-
-         <button onClick={deleteSelected} className="w-full flex items-center justify-center p-3 rounded-xl bg-slate-800 text-gray-400 hover:bg-red-600 hover:text-white transition-all text-xs font-bold gap-2 group border border-white/5">
-            <Trash2 size={16} className="group-hover:animate-bounce"/> ELIMINAR
-         </button>
-      </div>
-   </div>
-)}
-
-      {/* MENÚ FLOTANTE "EXTRAS & PAPELERÍA" */}
-      {showStationery && (
-         <div className="absolute bottom-36 right-8 z-50 bg-slate-900/95 backdrop-blur border border-white/10 rounded-2xl p-4 flex flex-col gap-3 shadow-2xl animate-in slide-in-from-bottom-5 fade-in max-h-[60vh] overflow-y-auto scrollbar-hide w-72">
-            <p className="text-[9px] text-gray-500 font-bold uppercase text-center mb-1 tracking-widest">EXTRAS & PAPELERÍA</p>
-            <div className="grid grid-cols-3 gap-2">
+      {/* 4. PANEL DE EDICIÓN (Ajustado: Abajo en móvil, Derecha en PC) */}
+      {selectedItem && selectedItem.type !== 'desk' && (
+         <div className="absolute z-20 pointer-events-auto 
+                         bottom-32 left-4 right-4 md:left-auto md:bottom-auto md:top-1/2 md:right-6 md:-translate-y-1/2 md:w-64
+                         animate-in slide-in-from-bottom-10 md:slide-in-from-right-10 fade-in duration-300">
+            
+            <div className={`bg-slate-900/95 backdrop-blur p-4 md:p-5 rounded-2xl border shadow-2xl ${selectedItem.included ? 'border-cyan-500/50' : 'border-red-500/50'}`}>
+               <div className="flex justify-between items-start mb-2 md:mb-4">
+                  <div>
+                     <p className="text-[10px] text-cyan-400 font-bold uppercase">Editando</p>
+                     <h3 className="text-white font-bold text-lg md:text-xl leading-tight line-clamp-1">{selectedItem.name}</h3>
+                  </div>
+                  <button onClick={() => setSelectedId(null)} className="text-slate-500 hover:text-white p-1"><XCircle size={20}/></button>
+               </div>
                
+               <div className="space-y-3">
+                  {/* Botón Incluir */}
+                  <button onClick={() => updateItemData('included', !selectedItem.included)} 
+                          className={`w-full flex items-center justify-between px-3 py-2 md:px-4 md:py-3 rounded-xl transition-all shadow-md active:scale-95 ${selectedItem.included ? 'bg-cyan-600 text-white' : 'bg-red-900/80 text-red-100'}`}>
+                     <span className="text-xs md:text-sm font-bold tracking-wide">{selectedItem.included ? 'INCLUIDO' : 'EXCLUIDO'}</span>
+                     <div className="bg-black/20 p-1 rounded-full">{selectedItem.included ? <CheckCircle2 size={16}/> : <XCircle size={16}/>}</div>
+                  </button>
+
+                  {/* Precio */}
+                  <div className="flex items-center bg-black/40 rounded-xl border border-white/10 px-3 py-2 md:px-4 md:py-3">
+                     <DollarSign size={14} className="text-gray-500 mr-2"/>
+                     <span className="text-gray-300 font-mono font-bold text-sm md:text-lg">{selectedItem.price}</span>
+                     <Lock size={12} className="text-gray-600 ml-auto" />
+                  </div>
+
+                  {/* Eliminar */}
+                  <button onClick={deleteSelected} className="w-full flex items-center justify-center p-2 rounded-xl bg-slate-800/50 text-gray-400 hover:bg-red-600/90 hover:text-white transition-all text-xs font-bold gap-2 border border-white/5">
+                     <Trash2 size={14}/> QUITAR
+                  </button>
+               </div>
             </div>
          </div>
       )}
 
-      {/* DOCK INFERIOR (Subido a bottom-24) */}
-      <div className="absolute bottom-24 left-1/2 -translate-x-1/2 z-10 w-full max-w-5xl px-4 pointer-events-none">
-         <div className="bg-slate-900/80 backdrop-blur-xl border border-white/10 p-2 rounded-2xl flex items-center gap-2 shadow-2xl pointer-events-auto overflow-x-auto scrollbar-hide">
-            <CategoryLabel label="PAPELERIA" />
-            <CatalogBtn icon={<Clock size={14}/>} label="Reloj" price={250} onClick={() => addItem('clock', 'Reloj', 250)} />
-               <CatalogBtn icon={<Archive size={14}/>} label="Caja" price={150} onClick={() => addItem('box', 'Caja Org.', 150)} />
-               <CatalogBtn icon={<Library size={14}/>} label="Libros" price={200} onClick={() => addItem('books', 'Pack Libros', 200)} />
-               <CatalogBtn icon={<StickyNote size={14}/>} label="Post-its" price={50} onClick={() => addItem('sticky', 'Notas Adhesivas', 50)} />
-               <CatalogBtn icon={<Ruler size={14}/>} label="Regla" price={40} onClick={() => addItem('folder', 'Carpeta', 40)} />
-               <CatalogBtn icon={<CheckCircle2 size={14}/>} label="Cinta" price={45} onClick={() => addItem('tape', 'Cinta Adhesiva', 45)} />
-               <CatalogBtn icon={<BookOpen size={14}/>} label="Libreta" price={150} onClick={() => addItem('notebook', 'Libreta', 150)} />
-               <CatalogBtn icon={<PenTool size={14}/>} label="Lapicera" price={80} onClick={() => addItem('pencil', 'Lapicera', 80)} />
-               <CatalogBtn icon={<Calculator size={14}/>} label="Calc" price={200} onClick={() => addItem('calc', 'Calculadora', 200)} />
-            <div className="w-px h-6 bg-white/20 mx-1"></div>
-            
-            
-            
-            
-            <CategoryLabel label="MÁS" />
-            <CatalogBtn icon={<Lamp size={16}/>} label="Luz" price={400} onClick={() => addItem('lamp', 'Lámpara', 400)} />
-            <CatalogBtn icon={<Flower2 size={16}/>} label="Planta" price={150} onClick={() => addItem('plant', 'Suculenta', 150)} />
+      {/* 5. DOCK DE CATÁLOGO (Ajustado: Scroll suave y altura) */}
+<div className="absolute bottom-15 md:bottom-18 left-0 w-full px-2 md:px-4 z-20 pointer-events-none">   
+   
+         <div className="max-w-5xl mx-auto pointer-events-auto">
+            <div className="bg-slate-900/85 backdrop-blur-xl border border-white/10 p-2 rounded-2xl md:rounded-3xl shadow-2xl flex items-center gap-2 overflow-x-auto custom-scrollbar h-20 md:h-24 px-4">
+               
+               <div className="flex flex-col justify-center px-1 md:px-2 shrink-0">
+                  <span className="text-[7px] md:text-[8px] font-bold text-gray-500 uppercase tracking-widest writing-vertical-lr hidden md:block">Catálogo</span>
+                  <span className="text-[9px] md:text-[10px] font-bold text-cyan-400">ADD</span>
+               </div>
 
-            {/* BOTONES ACCIÓN */}
-            
-               <button className="h-9 px-4 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold flex items-center gap-2 shadow-lg transition-all active:scale-95 whitespace-nowrap text-xs">
-                  <ShoppingBag size={14} /> <span>Consultar</span>
+               {/* Botones de Productos */}
+               <CatalogBtn icon={<BookOpen size={18}/>} label="Libreta" onClick={() => addItem('notebook', 'Libreta', 150)} />
+               <CatalogBtn icon={<PenTool size={18}/>} label="Pluma" onClick={() => addItem('pencil', 'Lapicera', 80)} />
+               <CatalogBtn icon={<Calculator size={18}/>} label="Calc" onClick={() => addItem('calc', 'Calculadora', 200)} />
+               <CatalogBtn icon={<Clock size={18}/>} label="Reloj" onClick={() => addItem('clock', 'Reloj', 250)} />
+               <CatalogBtn icon={<StickyNote size={18}/>} label="Notas" onClick={() => addItem('sticky', 'Post-its', 50)} />
+               <CatalogBtn icon={<Archive size={18}/>} label="Caja" onClick={() => addItem('box', 'Caja', 150)} />
+               <CatalogBtn icon={<Folder size={18}/>} label="Carpeta" onClick={() => addItem('folder', 'Carpeta', 40)} />
+               <CatalogBtn icon={<Library size={18}/>} label="Libros" onClick={() => addItem('books', 'Libros', 200)} />
+               <CatalogBtn icon={<Lamp size={18}/>} label="Lámpara" onClick={() => addItem('lamp', 'Lámpara', 400)} />
+               <CatalogBtn icon={<Flower2 size={18}/>} label="Planta" onClick={() => addItem('plant', 'Planta', 150)} />
+
+               {/* Botón Final */}
+               <div className="w-px h-8 bg-white/10 mx-1 shrink-0"></div>
+               <button className="h-full px-4 md:px-5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold flex flex-col items-center justify-center shadow-lg transition-all active:scale-95 shrink-0 ml-auto">
+                  <ShoppingBag size={18} className="mb-0.5" /> 
+                  <span className="text-[8px] md:text-[9px]">COTIZAR</span>
                </button>
             </div>
          </div>
       </div>
     
+    </div>
   );
 }
 
-// UI HELPERS
+// --- UI HELPERS (Ajustados para móvil) ---
+
 const GizmoBtn = ({ active, onClick, icon, label, color }: any) => (
-  <button onClick={onClick} title={label} style={{ color: active ? (color || '#fff') : '#94a3b8' }} className={`p-3 rounded-lg transition-all ${active ? 'bg-white/10' : 'bg-white/5 hover:bg-white/10'}`}>{icon}</button>
+  <button 
+    onClick={(e) => { e.stopPropagation(); onClick(); }} 
+    style={{ color: active ? (color || '#fff') : '#64748b' }} 
+    className={`p-2 md:p-3 rounded-lg transition-all active:scale-90 flex items-center justify-center ${active ? 'bg-white/10 shadow-inner' : 'hover:bg-white/5'}`}
+    title={label}
+  >
+    {icon}
+  </button>
 );
-const CategoryLabel = ({ label }: { label: string }) => (<span className="text-[8px] font-bold text-gray-500 uppercase writing-vertical-lr rotate-0 hidden md:block mx-1 tracking-widest">{label}</span>);
+
+const CategoryLabel = ({ label }: { label: string }) => (
+    <span className="text-[8px] font-bold text-gray-500 uppercase writing-vertical-lr rotate-180 hidden md:block mx-1 tracking-widest">{label}</span>
+);
+
 const CatalogBtn = ({ icon, label, price, onClick, highlight }: any) => (
-  <button onClick={onClick} className="flex flex-col items-center justify-center w-14 h-14 rounded-xl hover:bg-white/5 transition-all flex-shrink-0 group relative">
-     <div className={`w-8 h-8 ${highlight ? 'bg-cyan-900/50 border-cyan-500' : 'bg-slate-800 border-white/10'} border rounded-lg flex items-center justify-center text-white shadow-md group-hover:scale-110 transition-transform`}>{icon}</div>
-     <span className="mt-1 text-[7px] font-bold text-gray-400 group-hover:text-cyan-400 uppercase">{label}</span>
+  <button 
+    onClick={(e) => { e.stopPropagation(); onClick(); }} 
+    className="flex flex-col items-center justify-center w-12 h-12 md:w-16 md:h-16 rounded-xl hover:bg-white/10 transition-all flex-shrink-0 group active:scale-95 bg-white/5 border border-transparent hover:border-white/20"
+  >
+     <div className="text-gray-300 group-hover:text-cyan-400 group-hover:scale-110 transition-transform duration-300 mb-0.5 md:mb-1">
+        {React.cloneElement(icon, { size: window.innerWidth < 768 ? 16 : 20 })} 
+     </div>
+     <span className="text-[8px] md:text-[9px] font-bold text-gray-500 group-hover:text-white uppercase tracking-tight leading-none text-center px-1 truncate w-full">
+        {label}
+     </span>
   </button>
 );

@@ -4,15 +4,17 @@ import { Header } from '@/app/components/Header';
 import { Login } from '@/app/pages/Login';
 import { Dashboard } from '@/app/pages/Dashboard';
 
-// --- IMPORTA TUS PÁGINAS ---
+// --- TUS PÁGINAS ---
 import { Storefront } from '@/app/pages/Storefront'; 
 import Ofertas from '@/app/pages/Ofertas';           
-import Categorias from '@/app/pages/Categorias';     
-import Servicios from '@/app/pages/Servicios'; // <--- AQUÍ ESTABA EL ERROR (Antes decía Categorias)
+import Servicios from '@/app/pages/Servicios'; 
 import Recomendaciones from '@/app/pages/Recomendaciones'; 
-// ... otros imports ...
-import KitBuilder from '@/app/pages/KitBuilder'; // <--- AGREGA ESTO
-import SocialQRPage from '@/app/pages/SocialQRPage'; // <--- IMPORTADO CORRECTAMENTE
+import KitBuilder from '@/app/pages/KitBuilder'; 
+import SocialQRPage from '@/app/pages/SocialQRPage';
+import SearchResults from '@/app/pages/SearchResults'; 
+
+// --- NUEVA IMPORTACIÓN DINÁMICA ---
+import { CategoriaDetalle } from '@/app/pages/Categorias/CategoriaDetalle';
 
 export default function App() {
   return (
@@ -20,7 +22,7 @@ export default function App() {
       <Router>
         <Routes>
           
-          {/* --- RUTA HOME (VISTA 0) --- */}
+          {/* --- RUTA HOME --- */}
           <Route
             path="/"
             element={
@@ -31,6 +33,28 @@ export default function App() {
             }
           />
 
+          {/* --- RUTA BÚSQUEDA --- */}
+          <Route
+            path="/search"
+            element={
+              <>
+                <Header />
+                <SearchResults />
+              </>
+            }
+          />
+
+          {/* --- RUTA DINÁMICA DE CATEGORÍAS (Tecnología, Arte, etc.) --- */}
+          <Route
+            path="/categorias/:slug"
+            element={
+              <>
+                <Header />
+                <CategoriaDetalle />
+              </>
+            }
+          />
+
           {/* --- RUTA OFERTAS --- */}
           <Route
             path="/ofertas"
@@ -42,18 +66,8 @@ export default function App() {
             }
           />
 
-          {/* --- RUTA CATEGORÍAS --- */}
-          <Route
-            path="/categorias"
-            element={
-              <>
-                <Header />
-                <Categorias />
-              </>
-            }
-          />
 
-          {/* --- RUTA SERVICIOS (Ya tienes el archivo listo) --- */}
+          {/* --- RUTA SERVICIOS --- */}
           <Route
             path="/servicios"
             element={
@@ -64,8 +78,7 @@ export default function App() {
             }
           />
 
-          {/* --- RUTA RECOMENDACIONES (Placeholder temporal) --- */}
-          {/* Mantenemos esto así hasta que diseñemos la página de Recomendaciones */}
+          {/* --- RUTA RECOMENDACIONES --- */}
            <Route
             path="/recomendaciones"
             element={
@@ -75,12 +88,13 @@ export default function App() {
               </>
             }
           />
-          {/* --- RUTA ARMADOR DE KITS (INNOVACIÓN) --- */}
+
+          {/* --- RUTA ARMADOR DE KITS --- */}
           <Route
             path="/builder" 
             element={
               <>
-                <Header /> {/* Deja el Header si quieres menú arriba */}
+                <Header /> 
                 <KitBuilder />
               </>
             }
@@ -89,23 +103,10 @@ export default function App() {
           {/* --- OTRAS RUTAS --- */}
           <Route path="/login" element={<Login />} />
           <Route path="/dashboard" element={<Dashboard />} />
-           {/* --- RUTA DINÁMICA DE REDES (ESTA ES LA QUE FALTABA ABAJO) --- */}
           <Route path="/social-qr/:platform" element={<SocialQRPage />} />
-
-          {/* --- RUTA OFERTAS --- */}
-          <Route
-            path="/ofertas"
-            element={
-              <>
-                <Header />
-                <Ofertas />
-              </>
-            }
-          />
 
         </Routes>
       </Router>
     </AuthProvider>
   );
 }
-

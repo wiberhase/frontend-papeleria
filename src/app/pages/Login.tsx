@@ -10,15 +10,22 @@ export function Login() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError(''); // Limpiamos errores viejos al intentar de nuevo
     
     const success = await login(email, password);
+    
     if (success) {
       navigate('/dashboard');
     } else {
+      // 1. Mostramos el error
       setError('Credenciales inválidas');
+
+      // 2. NUEVO: Quitamos el error automáticamente después de 3 segundos
+      setTimeout(() => {
+        setError('');
+      }, 3000);
     }
   };
 
@@ -68,7 +75,7 @@ export function Login() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@papeleriagamer.com"
+                  placeholder="admin@papeleria.com"
                   className="w-full bg-[#1b2838] text-white pl-12 pr-4 py-3 rounded focus:outline-none focus:ring-2 focus:ring-[#66c0f4] transition-all"
                   required
                 />
@@ -105,8 +112,7 @@ export function Login() {
           {/* Info */}
           <div className="mt-6 p-4 bg-[#1b2838] rounded">
             <p className="text-gray-400 text-sm text-center">
-              <span className="text-[#66c0f4]">Demo:</span> Ingresa cualquier
-              correo y contraseña para acceder
+              <span className="text-[#66c0f4]">Demo:</span> Este sistema sigue en desarrollo
             </p>
           </div>
         </div>
