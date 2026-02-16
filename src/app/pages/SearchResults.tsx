@@ -4,12 +4,23 @@ import axios from 'axios';
 import { 
   Search, ArrowLeft, Loader2, Package, 
   ShoppingBag, Trash2, Plus, Minus, X, 
-  MessageCircle, ChevronRight, Trophy, Sparkles, User, AlertTriangle
+  MessageCircle, ChevronRight, Trophy, Sparkles, User, AlertTriangle,
+  CheckCircle2, Download, Phone
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import html2canvas from 'html2canvas';
 
 // --- CONFIGURACIÓN ---
 const API_URL = "http://127.0.0.1:8000";
 const WHATSAPP_NUMBER = "5217203819651";
+
+// --- ESTILOS CSS (NECESARIOS PARA LA ANIMACIÓN FLOTANTE) ---
+const styles = `
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  @keyframes pulse-ring { 0% { transform: scale(0.8); opacity: 0.5; box-shadow: 0 0 0 0 rgba(102, 192, 244, 0.7); } 70% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 20px rgba(102, 192, 244, 0); } 100% { transform: scale(0.8); opacity: 0.5; box-shadow: 0 0 0 0 rgba(102, 192, 244, 0); } }
+  .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+`;
 
 export default function SearchResults() {
   const [searchParams] = useSearchParams();
@@ -19,17 +30,39 @@ export default function SearchResults() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
-  const [mostrarCarrito, setMostrarCarrito] = useState(false);
-
-  // --- LÓGICA DE COTIZACIÓN (Persistente) ---
+  
+  // ESTADOS COTIZACIÓN & TICKET
   const [cotizacion, setCotizacion] = useState(() => {
     const saved = localStorage.getItem('orozco_cart');
     return saved ? JSON.parse(saved) : [];
   });
+  const [mostrarCarrito, setMostrarCarrito] = useState(false);
+  const [ticketID, setTicketID] = useState(""); 
+  const [pasoFinal, setPasoFinal] = useState(false);
 
+  // --- PERSISTENCIA Y GENERACIÓN DE ID ---
   useEffect(() => {
     localStorage.setItem('orozco_cart', JSON.stringify(cotizacion));
-  }, [cotizacion]);
+    if (cotizacion.length > 0 && !ticketID) {
+        setTicketID(`ORZ-${Date.now()}`);
+    }
+  }, [cotizacion, ticketID]);
+
+  // --- LÓGICA DE VENCIMIENTO ---
+  const ahora = new Date();
+  
+  // Fecha de Emisión
+  const fechaImpresion = ahora.toLocaleString('es-MX', {
+    day: '2-digit', month: 'short', year: 'numeric',
+    hour: '2-digit', minute: '2-digit'
+  }).toUpperCase();
+
+  // Fecha de Vencimiento (+24 horas)
+  const vencimiento = new Date(ahora);
+  vencimiento.setHours(vencimiento.getHours() + 24);
+  const fechaVencimiento = vencimiento.toLocaleString('es-MX', {
+    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+  }).toUpperCase();
 
   // --- FUNCIÓN PARA OBTENER CATEGORÍAS (MULTICATEGORÍA) ---
   const getCategoriaNombre = (prod) => {
@@ -47,6 +80,7 @@ export default function SearchResults() {
     return prod.categoria?.toLowerCase() === 'ofertas';
   };
 
+  // --- BUSQUEDA ---
   useEffect(() => {
     setLoading(true);
     axios.get(`${API_URL}/api/productos?t=${Date.now()}`)
@@ -56,9 +90,7 @@ export default function SearchResults() {
         // FILTRADO CON MULTICATEGORÍA
         const filtered = response.data.filter((p) => {
           // Buscar en nombre
-          if (p.nombre && p.nombre.toLowerCase().includes(queryLower)) {
-            return true;
-          }
+          if (p.nombre && p.nombre.toLowerCase().includes(queryLower)) return true;
           
           // Buscar en categories array
           if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
@@ -70,20 +102,14 @@ export default function SearchResults() {
           }
           
           // Buscar en categoria única
-          if (p.categoria && p.categoria.toLowerCase().includes(queryLower)) {
-            return true;
-          }
+          if (p.categoria && p.categoria.toLowerCase().includes(queryLower)) return true;
           
           // Buscar en categorias_string
-          if (p.categorias_string && p.categorias_string.toLowerCase().includes(queryLower)) {
-            return true;
-          }
+          if (p.categorias_string && p.categorias_string.toLowerCase().includes(queryLower)) return true;
           
           // Buscar en categorias como string
           if (p.categorias && typeof p.categorias === 'string' && 
-              p.categorias.toLowerCase().includes(queryLower)) {
-            return true;
-          }
+              p.categorias.toLowerCase().includes(queryLower)) return true;
           
           return false;
         });
@@ -138,48 +164,145 @@ export default function SearchResults() {
   };
 
   const totalCotizacion = cotizacion.reduce((acc, curr) => acc + (parseFloat(curr.precio_venta) * curr.qty), 0);
-
-  // --- MENSAJE WHATSAPP (CON MULTICATEGORÍA) ---
-  const generarMensajeWhatsApp = () => {
-    const grupos = cotizacion.reduce((acc, prod) => {
-      const cat = (prod.categories && prod.categories.length > 0) 
-        ? prod.categories[0].nombre 
-        : (prod.categoria || "Otros");
-      if (!acc[cat]) acc[cat] = [];
-      acc[cat].push(prod);
-      return acc;
-    }, {});
-
-    let lineas = [];
-    lineas.push(`Hola Orozco Print & Net, armé esta lista de cotización buscando "${query}":`);
-    lineas.push("");
-
-    Object.keys(grupos).forEach(categoria => {
-      let subtotalCat = 0;
-      lineas.push(`--- SECCIÓN: ${categoria.toUpperCase()} ---`);
-      grupos[categoria].forEach(item => {
-        const importe = parseFloat(item.precio_venta) * item.qty;
-        subtotalCat += importe;
-        lineas.push(`- ${item.qty}x ${item.nombre} ($${importe.toFixed(2)})`);
-      });
-      lineas.push(`Subtotal ${categoria}: $${subtotalCat.toFixed(2)}`);
-      lineas.push("");
-    });
-
-    lineas.push("----------------------------------");
-    lineas.push(`TOTAL DE LISTA: $${totalCotizacion.toFixed(2)}`);
-    lineas.push("----------------------------------");
-    lineas.push("¿Qué precio me podrían dar si me llevo todo este paquete?");
-
-    return encodeURIComponent(lineas.join("\n"));
-  };
-
-  // Detectar si hay ofertas
   const tieneOfertas = cotizacion.some(item => esOferta(item));
+
+  // --- LÓGICA DE AGRUPACIÓN PARA EL TICKET ---
+  const productosAgrupados = cotizacion.reduce((groups, item) => {
+    const cat = getCategoriaNombre(item).toUpperCase();
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(item);
+    return groups;
+  }, {});
+
+  // --- FUNCIÓN DE DESCARGA DE TICKET ---
+  const finalizarYDescargarTicket = async () => {
+    try {
+      const element = document.getElementById('ticket-digital-hidden');
+      const canvas = await html2canvas(element, { backgroundColor: '#0b1121', scale: 3, useCORS: true });
+      const link = document.createElement('a');
+      link.download = `Ticket_Orozco_${ticketID}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      
+      setMostrarCarrito(false);
+      setPasoFinal(true); // Mostrar modal de éxito
+    } catch (e) {
+        console.error(e);
+        alert("Error al generar el ticket visual.");
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#1b2838] text-slate-200 selection:bg-[#66c0f4]/30 relative pb-24 font-sans">
-      
+      <style>{styles}</style>
+
+      {/* --- TICKET DIGITAL PRO (OCULTO) --- */}
+      <div style={{ position: 'fixed', left: '-9999px', top: '0', zIndex: -1 }}>
+        <div id="ticket-digital-hidden" style={{ 
+            width: '600px', 
+            backgroundColor: '#0b1121', /* Fondo más oscuro y elegante */
+            color: 'white', 
+            position: 'relative', 
+            fontFamily: "'Inter', sans-serif", /* Tipografía limpia */
+            overflow: 'hidden' 
+        }}>
+          
+          {/* MARCA DE AGUA GIGANTE */}
+          <div style={{
+            position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%) rotate(-30deg)',
+            fontSize: '100px', fontWeight: '900', color: '#66c0f4', opacity: '0.03', pointerEvents: 'none', whiteSpace: 'nowrap', zIndex: 0
+          }}>
+            PRESUPUESTO
+          </div>
+
+          {/* BORDER SUPERIOR DECORATIVO */}
+          <div style={{ height: '8px', width: '100%', background: 'linear-gradient(90deg, #66c0f4, #3b82f6)' }}></div>
+
+          <div style={{ padding: '40px 50px', position: 'relative', zIndex: 10 }}>
+
+            {/* HEADER: LOGO Y DATOS */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '40px' }}>
+                <div>
+                    <h2 style={{ fontSize: '28px', fontWeight: '900', color: 'white', margin: '0', letterSpacing: '-0.5px' }}>OROZCO</h2>
+                    <h3 style={{ fontSize: '28px', fontWeight: '300', color: '#66c0f4', margin: '0', lineHeight: '0.8' }}>PRINT & NET</h3>
+                    <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '10px', fontWeight: '500' }}>SOLUCIONES TECNOLÓGICAS & PAPELERÍA</p>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                    <div style={{ backgroundColor: 'rgba(102, 192, 244, 0.1)', border: '1px solid #66c0f4', color: '#66c0f4', padding: '5px 12px', borderRadius: '4px', fontSize: '12px', fontWeight: 'bold', display: 'inline-block', marginBottom: '8px' }}>
+                        COTIZACIÓN
+                    </div>
+                    <p style={{ fontSize: '12px', color: '#cbd5e1', margin: '2px 0' }}>FOLIO: <span style={{ fontWeight: 'bold', color: 'white' }}>{ticketID}</span></p>
+                    <p style={{ fontSize: '12px', color: '#cbd5e1', margin: '2px 0' }}>FECHA: {fechaImpresion}</p>
+                    <p style={{ fontSize: '11px', color: '#ef4444', margin: '4px 0 0 0', fontWeight: 'bold' }}>
+                        VENCE: {fechaVencimiento}
+                    </p>
+                </div>
+            </div>
+
+            {/* TABLA DE PRODUCTOS */}
+            <div style={{ marginBottom: '30px' }}>
+                {/* Encabezados de Tabla */}
+                <div style={{ display: 'flex', fontSize: '10px', textTransform: 'uppercase', color: '#64748b', fontWeight: 'bold', paddingBottom: '10px', borderBottom: '1px solid #334155', marginBottom: '15px' }}>
+                    <div style={{ width: '10%' }}>CANT.</div>
+                    <div style={{ width: '70%' }}>DESCRIPCIÓN / PRODUCTO</div>
+                    <div style={{ width: '20%', textAlign: 'right' }}>IMPORTE</div>
+                </div>
+
+                {Object.entries(productosAgrupados).map(([categoria, items]) => (
+                  <div key={categoria} style={{ marginBottom: '20px' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#66c0f4', textTransform: 'uppercase', marginBottom: '5px', letterSpacing: '1px' }}>
+                        {categoria}
+                    </div>
+                    {items.map((item, idx) => (
+                      <div key={idx} style={{ display: 'flex', alignItems: 'center', fontSize: '13px', padding: '8px 0', borderBottom: '1px dashed #1e293b' }}>
+                        <div style={{ width: '10%', color: '#94a3b8', fontWeight: '600' }}>{item.qty}</div>
+                        <div style={{ width: '70%', color: '#e2e8f0' }}>{item.nombre}</div>
+                        <div style={{ width: '20%', textAlign: 'right', fontWeight: '600', color: 'white' }}>${(item.precio_venta * item.qty).toFixed(2)}</div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+            </div>
+
+            {/* SECCIÓN DE TOTALES */}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '20px' }}>
+                <div style={{ width: '280px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '10px', fontSize: '14px', color: '#94a3b8' }}>
+                        <span>Subtotal</span>
+                        <span>${totalCotizacion.toFixed(2)}</span>
+                    </div>
+                    <div style={{ height: '2px', backgroundColor: '#66c0f4', marginBottom: '10px' }}></div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '16px', fontWeight: 'bold', color: '#66c0f4' }}>TOTAL ESTIMADO</span>
+                        <span style={{ fontSize: '32px', fontWeight: '900', color: 'white' }}>${totalCotizacion.toFixed(2)}</span>
+                    </div>
+                    <p style={{ fontSize: '10px', color: '#ef4444', marginTop: '8px', textAlign: 'right', fontWeight: 'bold' }}>
+                        ⚠️ ESTE PRECIO EXPIRA EN 24 HORAS
+                    </p>
+                </div>
+            </div>
+
+            {/* FOOTER CON QR Y LEGALES */}
+            <div style={{ marginTop: '50px', display: 'flex', gap: '20px', alignItems: 'center', borderTop: '1px solid #1e293b', paddingTop: '30px' }}>
+                <div style={{ backgroundColor: 'white', padding: '8px', borderRadius: '8px' }}>
+                    <QRCodeSVG value={ticketID} size={90} />
+                </div>
+                <div style={{ flex: 1 }}>
+                    <p style={{ fontSize: '12px', fontWeight: 'bold', color: 'white', marginBottom: '4px' }}>GRACIAS POR SU PREFERENCIA</p>
+                    <p style={{ fontSize: '10px', color: '#94a3b8', lineHeight: '1.4' }}>
+                        Este documento es una cotización informativa y no representa un comprobante fiscal. 
+                        Los precios y existencias están sujetos a disponibilidad al momento de la compra en tienda.
+                        <br/><span style={{ color: '#ef4444', fontWeight: 'bold' }}>Válido hasta: {fechaVencimiento}</span>.
+                    </p>
+                    <p style={{ fontSize: '11px', color: '#66c0f4', marginTop: '8px', fontWeight: 'bold' }}>www.orozcoprint.net</p>
+                </div>
+            </div>
+
+          </div>
+          <div style={{ height: '8px', width: '100%', background: '#1e293b', marginTop: '0' }}></div>
+        </div>
+      </div>
+
       {/* HEADER BUSQUEDA */}
       <div className="sticky top-0 z-30 bg-[#1b2838]/95 backdrop-blur-md border-b border-[#66c0f4]/10 px-4 py-4 shadow-xl">
         <div className="container mx-auto flex items-center gap-4">
@@ -228,18 +351,20 @@ export default function SearchResults() {
       </div>
 
       {/* --- BOTÓN FLOTANTE --- */}
-      <button 
-        onClick={() => setMostrarCarrito(true)}
-        className="fixed bottom-4 right-4 md:bottom-6 md:right-6 bg-[#66c0f4] hover:bg-[#4a9bc8] text-[#1b2838] p-3 md:p-4 rounded-full shadow-2xl z-40 transition-transform hover:scale-110 flex items-center justify-center gap-2 font-bold group"
-      >
-        <ShoppingBag className="w-5 h-5 md:w-6 md:h-6" />
-        {cotizacion.length > 0 && (
-            <span className="bg-red-500 text-white text-[10px] md:text-xs rounded-full w-5 h-5 md:w-6 md:h-6 flex items-center justify-center absolute -top-1 -right-1 md:-top-2 md:-right-2 border-2 border-[#1b2838]">
+      {!pasoFinal && (
+        <button 
+          onClick={() => setMostrarCarrito(true)}
+          className="fixed bottom-4 right-4 md:bottom-6 md:right-6 bg-[#66c0f4] hover:bg-[#4a9bc8] text-[#1b2838] p-3 md:p-4 rounded-full shadow-2xl z-40 transition-transform hover:scale-110 flex items-center justify-center gap-2 font-bold group animate-[float_4s_infinite]"
+        >
+          <ShoppingBag className="w-5 h-5 md:w-6 md:h-6" />
+          {cotizacion.length > 0 && (
+            <span className="bg-red-500 text-white text-[10px] md:text-xs rounded-full w-5 h-5 md:w-6 md:h-6 flex items-center justify-center absolute -top-1 -right-1 md:-top-2 md:-right-2 border-2 border-[#1b2838] animate-bounce">
                 {cotizacion.reduce((acc, item) => acc + item.qty, 0)}
             </span>
-        )}
-        <span className="hidden md:group-hover:inline max-w-0 md:group-hover:max-w-xs transition-all overflow-hidden whitespace-nowrap">Ver Cotización</span>
-      </button>
+          )}
+          <span className="hidden md:group-hover:inline max-w-0 md:group-hover:max-w-xs transition-all overflow-hidden whitespace-nowrap">Ver Cotización</span>
+        </button>
+      )}
 
       {/* --- MODAL DETALLE PRODUCTO --- */}
       {productoSeleccionado && (
@@ -331,22 +456,72 @@ export default function SearchResults() {
                         <span className="text-slate-400 font-medium">Total Estimado:</span>
                         <span className="text-2xl font-black text-white">${totalCotizacion.toFixed(2)}</span>
                     </div>
-                    <a 
-                        href={cotizacion.length > 0 ? `https://wa.me/${WHATSAPP_NUMBER}?text=${generarMensajeWhatsApp()}` : '#'}
-                        target={cotizacion.length > 0 ? "_blank" : "_self"}
-                        rel="noopener noreferrer"
-                        className={`block w-full py-3.5 rounded-xl font-bold text-center flex items-center justify-center gap-2 transition-all shadow-lg ${
-                            cotizacion.length > 0 
-                            ? 'bg-green-600 hover:bg-green-500 text-white shadow-green-900/30 hover:scale-[1.02] cursor-pointer' 
-                            : 'bg-slate-700 text-slate-500 cursor-not-allowed opacity-50'
-                        }`}
+                    <button 
+                        onClick={cotizacion.length > 0 ? finalizarYDescargarTicket : undefined}
+                        className={`w-full py-4 rounded-2xl font-black shadow-[0_0_20px_rgba(102,192,244,0.3)] flex items-center justify-center gap-3 uppercase transition-all ${cotizacion.length > 0 ? 'bg-[#66c0f4] text-[#1b2838] hover:scale-[1.02]' : 'bg-slate-700 text-slate-500 cursor-not-allowed'}`}
                     >
-                        <MessageCircle size={20} /> Solicitar Cotización
-                    </a>
+                       <Download size={22} /> Generar Ticket y Finalizar
+                    </button>
                 </div>
             </div>
          </div>
        )}
+
+       {/* --- PANTALLA PASOS FINALES --- */}
+       {pasoFinal && (
+        <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#1b2838] custom-scrollbar">
+          <div className="min-h-screen flex items-center justify-center p-4 md:p-6">
+            <div className="max-w-5xl w-full text-center animate-in zoom-in-95 duration-300">
+                <div className="inline-flex items-center justify-center w-16 h-16 md:w-24 md:h-24 bg-green-500/20 text-green-500 rounded-full mb-4 md:mb-6 border border-green-500/50 animate-bounce">
+                    <CheckCircle2 className="w-8 h-8 md:w-12 md:h-12" />
+                </div>
+
+                <h2 className="text-3xl sm:text-4xl md:text-6xl font-black text-white mb-2 tracking-tighter uppercase leading-tight">
+                    ¡Ticket Generado!
+                </h2>
+                <p className="text-slate-400 mb-8 md:mb-12 uppercase tracking-[0.15em] text-[10px] md:text-xs font-medium">
+                    Tu pedido está casi listo, sigue estos pasos:
+                </p>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 mb-8 md:mb-12 text-left">
+                   {[
+                     { step: "01", title: "DESCARGA", desc: "El ticket se ha guardado en tu galería de imágenes." },
+                     { step: "02", title: "WHATSAPP", desc: "Toca el botón verde para abrir nuestro chat oficial." },
+                     { step: "03", title: "ENVÍA", desc: "Adjunta la imagen del ticket en el chat para confirmar." }
+                   ].map((s, i) => (
+                     <div key={i} className="bg-[#16202d] p-5 md:p-8 rounded-2xl md:rounded-[30px] border border-[#66c0f4]/10 relative overflow-hidden group hover:border-[#66c0f4]/30 transition-colors">
+                        <div className="text-[#66c0f4] font-black text-2xl md:text-3xl mb-2 md:mb-4 opacity-80">{s.step}</div>
+                        <h3 className="text-white font-black text-base md:text-lg mb-1 md:mb-2">{s.title}</h3>
+                        <p className="text-slate-500 text-xs md:text-sm leading-relaxed">{s.desc}</p>
+                     </div>
+                   ))}
+                </div>
+
+                <div className="flex flex-col md:flex-row items-center justify-between gap-6 md:gap-10 bg-[#16202d] p-6 md:p-10 rounded-3xl border border-white/5 shadow-2xl">
+                    <div className="flex flex-col items-center gap-2">
+                         <div className="bg-white p-3 md:p-4 rounded-2xl shadow-lg">
+                            <QRCodeSVG value={`https://wa.me/${WHATSAPP_NUMBER}`} size={140} className="w-[100px] h-[100px] md:w-[140px] md:h-[140px]" />
+                         </div>
+                         <span className="text-[10px] text-slate-500 uppercase tracking-widest hidden md:block">Escanear</span>
+                    </div>
+
+                    <div className="hidden md:block w-px h-32 bg-slate-700/50"></div>
+
+                    <div className="flex flex-col gap-4 w-full md:w-auto flex-1 max-w-md">
+                       <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noreferrer" className="w-full group flex items-center justify-center gap-3 md:gap-4 bg-[#25D366] hover:bg-[#20bd5a] text-white py-4 md:py-5 rounded-xl md:rounded-2xl font-black text-base md:text-lg shadow-lg hover:shadow-[#25D366]/20 hover:-translate-y-1 transition-all">
+                         <Phone size={24} className="group-hover:animate-pulse"/> 
+                         <span>IR AL CHAT AHORA</span>
+                       </a>
+                       
+                       <button onClick={() => setPasoFinal(false)} className="w-full py-3 text-slate-500 font-bold hover:text-white hover:bg-slate-800/50 rounded-xl transition-colors text-xs md:text-sm">
+                           CERRAR VENTANA
+                       </button>
+                    </div>
+                </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
