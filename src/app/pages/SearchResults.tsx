@@ -65,20 +65,25 @@ export default function SearchResults() {
   }).toUpperCase();
 
   // --- FUNCIÓN PARA OBTENER CATEGORÍAS (MULTICATEGORÍA) ---
-  const getCategoriaNombre = (prod) => {
-    if (prod.categories && prod.categories.length > 0) {
-      return prod.categories.map(c => c.nombre).join(' + ');
-    }
-    return prod.categoria || "General";
-  };
+const getCategoriaNombre = (prod) => {
+  if (prod.categoria) {
+    return prod.categoria.split(',').join(' + ').toUpperCase();
+  }
+  if (prod.categories && prod.categories.length > 0) {
+    return prod.categories.map(c => c.nombre).join(' + ').toUpperCase();
+  }
+  return "GENERAL";
+};
 
   // --- DETECTAR SI ES OFERTA ---
-  const esOferta = (prod) => {
-    if (prod.categories && prod.categories.length > 0) {
-      return prod.categories.some(cat => cat.slug === 'ofertas');
-    }
-    return prod.categoria?.toLowerCase() === 'ofertas';
-  };
+const esOferta = (prod) => {
+  const tags = prod.categoria ? prod.categoria.toLowerCase().split(',').map(t => t.trim()) : [];
+  if (prod.categories && prod.categories.length > 0) {
+    return prod.categories.some(cat => cat.slug === 'ofertas') || tags.includes('ofertas');
+  }
+  return tags.includes('ofertas');
+};
+
 
   // --- BUSQUEDA ---
   useEffect(() => {
@@ -89,30 +94,27 @@ export default function SearchResults() {
         
         // FILTRADO CON MULTICATEGORÍA
         const filtered = response.data.filter((p) => {
-          // Buscar en nombre
-          if (p.nombre && p.nombre.toLowerCase().includes(queryLower)) return true;
-          
-          // Buscar en categories array
-          if (p.categories && Array.isArray(p.categories) && p.categories.length > 0) {
-            const encuentraEnCategorias = p.categories.some(cat => 
-              (cat.nombre && cat.nombre.toLowerCase().includes(queryLower)) ||
-              (cat.slug && cat.slug.toLowerCase().includes(queryLower))
-            );
-            if (encuentraEnCategorias) return true;
-          }
-          
-          // Buscar en categoria única
-          if (p.categoria && p.categoria.toLowerCase().includes(queryLower)) return true;
-          
-          // Buscar en categorias_string
-          if (p.categorias_string && p.categorias_string.toLowerCase().includes(queryLower)) return true;
-          
-          // Buscar en categorias como string
-          if (p.categorias && typeof p.categorias === 'string' && 
-              p.categorias.toLowerCase().includes(queryLower)) return true;
-          
-          return false;
-        });
+  const queryLower = query.toLowerCase().trim();
+  const queryNorm = queryLower.replace(/-/g, ' '); // Maneja búsquedas con guiones
+  
+  // Extraemos tags individuales: "papel,lapiz" -> ["papel", "lapiz"]
+  const tagsProducto = p.categoria ? p.categoria.toLowerCase().split(',').map(t => t.trim()) : [];
+
+  // 1. Busca en el nombre del producto
+  if (p.nombre && p.nombre.toLowerCase().includes(queryLower)) return true;
+  
+  // 2. Busca coincidencia exacta o parcial en cualquiera de las etiquetas
+  const coincideTag = tagsProducto.some(tag => tag.includes(queryLower) || tag.includes(queryNorm));
+  if (coincideTag) return true;
+  
+  // 3. Busca en categorías secundarias (si existen)
+  if (p.categories && p.categories.some(cat => 
+    (cat.nombre && cat.nombre.toLowerCase().includes(queryLower)) ||
+    (cat.slug && cat.slug.toLowerCase().includes(queryLower))
+  )) return true;
+  
+  return false;
+});
         
         setProducts(filtered);
         setLoading(false);
@@ -331,7 +333,10 @@ export default function SearchResults() {
                 product={product} 
                 getCategoriaNombre={getCategoriaNombre}
                 badge="Encontrado"
-                onVerDetalles={() => { registrarInteraccion(product.id); setProductoSeleccionado(product); }} 
+                onVerDetalles={() => { 
+                  registrarInteraccion(product.id); 
+                  setProductoSeleccionado(product); 
+                }} 
                 onAgregar={() => agregarACotizacion(product)} 
               />
             ))}
@@ -526,12 +531,22 @@ export default function SearchResults() {
   );
 }
 
-// Tarjeta de Producto con MULTICATEGORÍA
+// Tarjeta de Producto con MULTICATEGORÍA - AHORA CON CLICK EN TODA LA TARJETA
 function ProductCard({ product, onVerDetalles, onAgregar, badge, getCategoriaNombre }) {
   const imagenUrl = product.imagen ? `${API_URL}${product.imagen}` : "https://placehold.co/400x300/1b2838/66c0f4?text=Sin+Imagen";
+  
+  // Manejador para evitar que el click en el botón de agregar también active el click de la tarjeta
+  const handleAgregarClick = (e) => {
+    e.stopPropagation(); // Evita que el evento llegue al contenedor
+    onAgregar();
+  };
+  
   return (
-    <div className="group bg-[#16202d] rounded-2xl overflow-hidden border border-slate-700/50 hover:border-[#66c0f4]/40 transition-all duration-300 flex flex-col h-full shadow-lg">
-      <div className="relative aspect-[16/10] overflow-hidden bg-black/20 cursor-pointer" onClick={onVerDetalles}>
+    <div 
+      className="group bg-[#16202d] rounded-2xl overflow-hidden border border-slate-700/50 hover:border-[#66c0f4]/40 transition-all duration-300 flex flex-col h-full shadow-lg cursor-pointer"
+      onClick={onVerDetalles} // Click en toda la tarjeta abre el modal
+    >
+      <div className="relative aspect-[16/10] overflow-hidden bg-black/20">
         <img src={imagenUrl} alt={product.nombre} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90 group-hover:opacity-100" />
         <div className="absolute top-4 left-4 bg-[#1b2838]/90 text-[#66c0f4] px-3 py-1 rounded-lg font-bold text-[10px] md:text-xs shadow-xl border border-[#66c0f4]/20 uppercase">
           {getCategoriaNombre(product)}
@@ -548,8 +563,21 @@ function ProductCard({ product, onVerDetalles, onAgregar, badge, getCategoriaNom
         <div className="flex items-center justify-between mt-auto pt-4 border-t border-white/5">
           <span className="text-xl md:text-2xl font-black text-white">${product.precio_venta}</span>
           <div className="flex gap-2">
-            <button onClick={onAgregar} className="bg-slate-800 text-[#66c0f4] p-2 rounded-lg hover:bg-[#66c0f4] hover:text-[#1b2838] transition-colors"><Plus className="w-5 h-5" /></button>
-            <button onClick={onVerDetalles} className="bg-slate-800 text-slate-300 p-2 rounded-lg hover:bg-slate-700 transition-colors"><ChevronRight className="w-5 h-5" /></button>
+            <button 
+              onClick={handleAgregarClick} 
+              className="bg-slate-800 text-[#66c0f4] p-2 rounded-lg hover:bg-[#66c0f4] hover:text-[#1b2838] transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+            <button 
+              onClick={(e) => {
+                e.stopPropagation(); // Evita doble apertura del modal
+                onVerDetalles();
+              }} 
+              className="bg-slate-800 text-slate-300 p-2 rounded-lg hover:bg-slate-700 transition-colors"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       </div>

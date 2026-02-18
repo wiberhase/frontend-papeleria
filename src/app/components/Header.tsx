@@ -5,7 +5,8 @@ import axios from 'axios';
 import logoOrozco from '../../assets/logos.png';
 import { 
   Search, User, Menu, X, Facebook, Instagram, Phone, LayoutDashboard,
-  Gamepad2, BookOpen, Monitor, ChevronDown, Sparkles, ChevronRight
+  Gamepad2, BookOpen, Monitor, ChevronDown, Sparkles, ChevronRight,
+  Plus, X as XIcon, Package, Minus, ShoppingBag // Iconos adicionales
 } from 'lucide-react';
 
 // --- CONFIGURACIÓN ---
@@ -34,6 +35,13 @@ export function Header() {
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [showResults, setShowResults] = useState(false);
+  
+  // --- NUEVOS ESTADOS: Modal de detalles del producto ---
+  const [productoSeleccionado, setProductoSeleccionado] = useState(null);
+  const [cotizacion, setCotizacion] = useState(() => {
+    const saved = localStorage.getItem('orozco_cart_header');
+    return saved ? JSON.parse(saved) : [];
+  });
 
   // --- LÓGICA DE DETECCIÓN DE DISPOSITIVO ---
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
@@ -73,6 +81,10 @@ export function Header() {
   }, [searchTerm, allProducts]);
 
   useEffect(() => {
+    localStorage.setItem('orozco_cart_header', JSON.stringify(cotizacion));
+  }, [cotizacion]);
+
+  useEffect(() => {
     function handleClickOutside(event) {
       if (menuRef.current && !menuRef.current.contains(event.target)) {
         setActiveMenu(null);
@@ -104,18 +116,71 @@ export function Header() {
     }
   };
 
+  // --- NUEVAS FUNCIONES: Lógica de cotización desde header ---
+  const verDetallesProducto = (producto, e) => {
+    e.stopPropagation(); // Evitar que se active el click del contenedor padre
+    setProductoSeleccionado(producto);
+    setShowResults(false); // Cerrar resultados al abrir modal
+  };
+
+  const agregarACotizacion = (producto, e) => {
+    e.stopPropagation();
+    try { axios.post(`${API_URL}/api/productos/${producto.id}/click`); } catch(e) {}
+    
+    const existe = cotizacion.find(item => item.id === producto.id);
+    if (existe) {
+      if (existe.qty + 1 > producto.stock) {
+        alert(`Solo tenemos ${producto.stock} unidades disponibles`);
+        return;
+      }
+      setCotizacion(cotizacion.map(item => 
+        item.id === producto.id ? { ...item, qty: item.qty + 1 } : item
+      ));
+    } else {
+      if (producto.stock < 1) {
+        alert("Producto agotado");
+        return;
+      }
+      setCotizacion([...cotizacion, { ...producto, qty: 1 }]);
+    }
+  };
+
+  const cerrarModal = () => {
+    setProductoSeleccionado(null);
+  };
+
+  // --- NUEVA FUNCIÓN: Obtener categoría formateada ---
+  const getCategoriaNombre = (prod) => {
+    if (prod.categoria) {
+      return prod.categoria.split(',').join(' + ').toUpperCase();
+    }
+    return "GENERAL";
+  };
+
   const SearchResultsList = () => {
     if (!showResults || searchResults.length === 0) return null;
     return (
       <div className="absolute top-full left-0 w-full bg-[#1b2838] border border-[#2a3f5f] rounded-b-xl shadow-2xl z-50 overflow-hidden mt-1 animate-in fade-in zoom-in-95 duration-100">
         {searchResults.map((item) => (
-          <div key={item.id} onClick={() => handleProductClick(item.id)} className="flex items-center gap-3 p-3 hover:bg-[#2a3f5f] cursor-pointer border-b border-[#2a3f5f]/50 last:border-0 group transition-colors">
-            <img src={item.imagen ? `${API_URL}${item.imagen}` : "https://placehold.co/100x100/1b2838/66c0f4?text=IMG"} className="w-10 h-10 object-cover rounded bg-black/20 group-hover:scale-105 transition-transform" alt=""/>
-            <div className="flex-1 min-w-0">
+          <div key={item.id} className="flex items-center gap-3 p-3 hover:bg-[#2a3f5f] cursor-pointer border-b border-[#2a3f5f]/50 last:border-0 group transition-colors">
+            <img 
+              src={item.imagen ? `${API_URL}${item.imagen}` : "https://placehold.co/100x100/1b2838/66c0f4?text=IMG"} 
+              className="w-10 h-10 object-cover rounded bg-black/20 group-hover:scale-105 transition-transform" 
+              alt=""
+              onClick={() => handleProductClick(item.id)}
+            />
+            <div className="flex-1 min-w-0" onClick={() => handleProductClick(item.id)}>
               <h4 className="text-white text-xs font-bold truncate group-hover:text-[#66c0f4] transition-colors">{item.nombre}</h4>
               <p className="text-slate-400 text-[10px]">${item.precio_venta}</p>
             </div>
-            <ChevronRight size={14} className="text-slate-500 group-hover:text-white" />
+            {/* --- NUEVO: Botón para ver detalles --- */}
+            <button
+              onClick={(e) => verDetallesProducto(item, e)}
+              className="p-1.5 bg-[#2a3f5f] rounded-lg hover:bg-[#66c0f4] hover:text-[#171a21] transition-colors"
+              title="Ver detalles del producto"
+            >
+              <ChevronRight size={14} className="text-white" />
+            </button>
           </div>
         ))}
         
@@ -212,6 +277,65 @@ export function Header() {
                     ))}
                 </div>
             </div>
+        </div>
+      )}
+
+      {/* --- NUEVO MODAL: Detalles del producto --- */}
+      {productoSeleccionado && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#16202d] border border-[#2a3f5f] w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-2xl shadow-2xl relative">
+            <button 
+              onClick={cerrarModal} 
+              className="absolute top-3 right-3 p-2 bg-black/50 rounded-full text-white hover:bg-red-500 transition-colors z-20"
+            >
+              <XIcon size={18} />
+            </button>
+            
+            <div className="flex flex-col md:flex-row">
+              <div className="w-full md:w-1/2 h-56 md:h-auto bg-black/20 flex items-center justify-center p-4">
+                <img 
+                  src={productoSeleccionado.imagen ? `${API_URL}${productoSeleccionado.imagen}` : "https://placehold.co/400x300/1b2838/66c0f4?text=Sin+Imagen"} 
+                  className="w-full h-full object-contain" 
+                  alt={productoSeleccionado.nombre} 
+                />
+              </div>
+              
+              <div className="p-6 md:p-8 md:w-1/2 flex flex-col">
+                <span className="text-[#66c0f4] text-xs font-bold uppercase tracking-wider mb-2">
+                  {getCategoriaNombre(productoSeleccionado)}
+                </span>
+                
+                <h2 className="text-2xl md:text-3xl font-black text-white mb-4 leading-tight">
+                  {productoSeleccionado.nombre}
+                </h2>
+                
+                <p className="text-slate-400 text-sm mb-6 flex-1 italic">
+                  {productoSeleccionado.descripcion || "Disponible en inventario. Calidad garantizada."}
+                </p>
+                
+                <div className="mt-auto border-t border-slate-700/50 pt-6">
+                  <div className="flex justify-between items-center mb-4">
+                    <div className="text-slate-400 text-xs">
+                      Stock: <span className="text-white font-bold">{productoSeleccionado.stock}</span>
+                    </div>
+                    <div className="text-2xl md:text-3xl font-black text-green-400">
+                      ${productoSeleccionado.precio_venta}
+                    </div>
+                  </div>
+                  
+                  <button 
+                    onClick={(e) => {
+                      agregarACotizacion(productoSeleccionado, e);
+                      cerrarModal();
+                    }} 
+                    className="w-full bg-[#66c0f4] hover:bg-[#4a9bc8] text-[#1b2838] font-bold py-3 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2"
+                  >
+                    <Plus size={20} /> Agregar a Cotización
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

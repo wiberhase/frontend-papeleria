@@ -125,7 +125,18 @@ export function Storefront() {
   };
 
   // --- HELPER FUNCTIONS ---
-  const getCategoriaNombre = (prod) => (prod.categories && prod.categories.length > 0) ? prod.categories[0].nombre : (prod.categoria || "General");
+// --- FUNCIÓN PARA OBTENER CATEGORÍAS (CORREGIDA: MULTICATEGORÍA) ---
+const getCategoriaNombre = (prod) => {
+  if (prod.categoria) {
+    // Convierte "papeleria,regalos" en "PAPELERIA + REGALOS"
+    return prod.categoria.split(',').join(' + ').toUpperCase();
+  }
+  if (prod.categories && prod.categories.length > 0) {
+    return prod.categories.map(c => c.nombre).join(' + ').toUpperCase();
+  }
+  return "GENERAL";
+};
+  
   const getVisuals = (index) => {
     const styles = [{ badge: "Más Buscado" }, { badge: "Tendencia" }, { badge: "Popular" }, { badge: "Premium" }, { badge: "Nuevo" }, { badge: "Top" }];
     return styles[index % styles.length];
@@ -168,8 +179,11 @@ export function Storefront() {
   }, {});
 
   const totalCotizacion = cotizacion.reduce((acc, curr) => acc + (parseFloat(curr.precio_venta) * curr.qty), 0);
-  const tieneOfertas = cotizacion.some(item => (item.categories && item.categories.length > 0) ? item.categories.some(cat => cat.slug === 'ofertas') : item.categoria?.toLowerCase() === 'ofertas');
-
+ const tieneOfertas = cotizacion.some(item => {
+  const tags = item.categoria ? item.categoria.toLowerCase() : "";
+  const categoriesArray = item.categories ? item.categories.some(c => c.slug === 'ofertas') : false;
+  return tags.includes('ofertas') || categoriesArray;
+});
   // --- FUNCIÓN DE DESCARGA DE TICKET ---
   const finalizarYDescargarTicket = async () => {
     try {
@@ -685,11 +699,12 @@ function ProductCardSmall({ product, getCategoriaNombre }) {
     <div className="group cursor-pointer hover:translate-y-[-5px] transition-transform duration-300">
       <div className="relative aspect-square rounded-xl md:rounded-2xl overflow-hidden bg-[#16202d] border border-slate-800 mb-2 md:mb-3 group-hover:border-[#66c0f4]/50 transition-all shadow-md group-hover:shadow-[0_0_15px_rgba(102,192,244,0.2)]">
         <img src={imagenUrl} alt={product.nombre} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 group-hover:scale-110 transition-transform duration-500" />
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2">
-           <div className="text-[8px] md:text-[10px] text-[#66c0f4] font-bold uppercase tracking-wider truncate">
-             {getCategoriaNombre(product)}
-           </div>
+        
+        {/* --- AQUÍ ESTÁ EL CAMBIO: ETIQUETA FLOTANTE GLASS (IGUAL A TENDENCIAS) --- */}
+        <div className="absolute top-2 left-2 glass-panel text-[#66c0f4] px-2 py-1 rounded-lg font-bold text-[8px] md:text-[10px] shadow-lg border border-white/10 max-w-[90%] truncate">
+            {getCategoriaNombre(product)}
         </div>
+
       </div>
       <h4 className="text-slate-300 font-bold text-xs md:text-sm truncate group-hover:text-white transition-colors">{product.nombre}</h4>
       <div className="flex items-center gap-2 mt-1"><span className="text-white font-black text-xs md:text-sm">${product.precio_venta}</span></div>
