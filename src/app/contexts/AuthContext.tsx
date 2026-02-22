@@ -1,15 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import axios from 'axios';
 
-// 1. Definimos la forma del Usuario (según tu base de datos)
+// ✅ Ahora el código lee la IP desde el archivo .env automáticamente
+const HOST_ACTUAL = window.location.hostname; 
+
+// 2. Armamos la ruta base de Laravel (ej. http://localhost:8000 o http://10.0.35.201:8000)
+const BASE_URL = `http://${HOST_ACTUAL}:8000`;
 interface User {
   id: number;
   name: string;
   email: string;
-  // agrega más campos si los necesitas
 }
 
-// 2. Definimos qué funciones y datos tendrá el contexto
 interface AuthContextType {
   user: User | null;
   token: string | null;
@@ -22,11 +24,8 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  
-  // Leemos el token del almacenamiento local al iniciar
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('ACCESS_TOKEN'));
 
-  // EFECTO: Sincronizar Token con Axios y LocalStorage
   useEffect(() => {
     if (token) {
       axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
@@ -37,42 +36,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [token]);
 
-  // FUNCIÓN LOGIN (Conectada a Laravel)
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
-      // Petición a tu API Laravel
-      const response = await axios.post('http://127.0.0.1:8000/api/login', {
+      // ✅ Usamos la variable centralizada
+      const response = await axios.post(`${BASE_URL}/api/login`, {
         email,
         password
       });
 
-      // Verificamos si Laravel nos dio el token
       if (response.data.accessToken) {
         setToken(response.data.accessToken);
         setUser(response.data.user); 
         return true;
       }
       return false;
-
     } catch (error: any) {
       console.error("Error de Login:", error.response?.data || error.message);
       return false;
     }
   };
 
-  // FUNCIÓN LOGOUT
   const logout = () => {
-    // Intentamos avisar al backend (opcional, pero recomendado)
     if (token) {
-        axios.post('http://127.0.0.1:8000/api/logout').catch(err => console.error(err));
+        // ✅ Usamos la variable centralizada
+        axios.post(`${BASE_URL}/api/logout`).catch(err => console.error(err));
     }
-    
-    // Limpiamos todo localmente
     setToken(null);
     setUser(null);
   };
 
-  // Calculamos si está autenticado si existe un token
   const isAuthenticated = !!token;
 
   return (

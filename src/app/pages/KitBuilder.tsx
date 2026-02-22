@@ -434,37 +434,37 @@ return (
          </div>
       )}
 
-      {/* 5. DOCK DE CATÁLOGO (Ajustado: Scroll suave y altura) */}
-<div className="absolute bottom-15 md:bottom-18 left-0 w-full px-2 md:px-4 z-20 pointer-events-none">   
-   
-         <div className="max-w-5xl mx-auto pointer-events-auto">
+{/* 5. DOCK DE CATÁLOGO (Elevado significativamente para máxima visibilidad en móvil) */}
+<div className="absolute bottom-28 md:bottom-18 left-0 w-full px-2 md:px-4 z-20 pointer-events-none"> 
+    
+          <div className="max-w-5xl mx-auto pointer-events-auto">
             <div className="bg-slate-900/85 backdrop-blur-xl border border-white/10 p-2 rounded-2xl md:rounded-3xl shadow-2xl flex items-center gap-2 overflow-x-auto custom-scrollbar h-20 md:h-24 px-4">
-               
-               <div className="flex flex-col justify-center px-1 md:px-2 shrink-0">
-                  <span className="text-[7px] md:text-[8px] font-bold text-gray-500 uppercase tracking-widest writing-vertical-lr hidden md:block">Catálogo</span>
-                  <span className="text-[9px] md:text-[10px] font-bold text-cyan-400">ADD</span>
-               </div>
+                
+                <div className="flex flex-col justify-center px-1 md:px-2 shrink-0">
+                   <span className="text-[6px] md:text-[8px] font-bold text-gray-500 uppercase tracking-widest writing-vertical-lr hidden md:block">Catálogo</span>
+                   <span className="text-[9px] md:text-[10px] font-bold text-cyan-400">ADD</span>
+                </div>
 
-               {/* Botones de Productos */}
-               <CatalogBtn icon={<BookOpen size={18}/>} label="Libreta" onClick={() => addItem('notebook', 'Libreta', 150)} />
-               <CatalogBtn icon={<PenTool size={18}/>} label="Pluma" onClick={() => addItem('pencil', 'Lapicera', 80)} />
-               <CatalogBtn icon={<Calculator size={18}/>} label="Calc" onClick={() => addItem('calc', 'Calculadora', 200)} />
-               <CatalogBtn icon={<Clock size={18}/>} label="Reloj" onClick={() => addItem('clock', 'Reloj', 250)} />
-               <CatalogBtn icon={<StickyNote size={18}/>} label="Notas" onClick={() => addItem('sticky', 'Post-its', 50)} />
-               <CatalogBtn icon={<Archive size={18}/>} label="Caja" onClick={() => addItem('box', 'Caja', 150)} />
-               <CatalogBtn icon={<Folder size={18}/>} label="Carpeta" onClick={() => addItem('folder', 'Carpeta', 40)} />
-               <CatalogBtn icon={<Library size={18}/>} label="Libros" onClick={() => addItem('books', 'Libros', 200)} />
-               <CatalogBtn icon={<Lamp size={18}/>} label="Lámpara" onClick={() => addItem('lamp', 'Lámpara', 400)} />
-               <CatalogBtn icon={<Flower2 size={18}/>} label="Planta" onClick={() => addItem('plant', 'Planta', 150)} />
+                {/* Botones de Productos */}
+                <CatalogBtn icon={<BookOpen size={18}/>} label="Libreta" onClick={() => addItem('notebook', 'Libreta', 150)} />
+                <CatalogBtn icon={<PenTool size={18}/>} label="Pluma" onClick={() => addItem('pencil', 'Lapicera', 80)} />
+                <CatalogBtn icon={<Calculator size={18}/>} label="Calc" onClick={() => addItem('calc', 'Calculadora', 200)} />
+                <CatalogBtn icon={<Clock size={18}/>} label="Reloj" onClick={() => addItem('clock', 'Reloj', 250)} />
+                <CatalogBtn icon={<StickyNote size={18}/>} label="Notas" onClick={() => addItem('sticky', 'Post-its', 50)} />
+                <CatalogBtn icon={<Archive size={18}/>} label="Caja" onClick={() => addItem('box', 'Caja', 150)} />
+                <CatalogBtn icon={<Folder size={18}/>} label="Carpeta" onClick={() => addItem('folder', 'Carpeta', 40)} />
+                <CatalogBtn icon={<Library size={18}/>} label="Libros" onClick={() => addItem('books', 'Libros', 200)} />
+                <CatalogBtn icon={<Lamp size={18}/>} label="Lámpara" onClick={() => addItem('lamp', 'Lámpara', 400)} />
+                <CatalogBtn icon={<Flower2 size={18}/>} label="Planta" onClick={() => addItem('plant', 'Planta', 150)} />
 
-               {/* Botón Final */}
-               <div className="w-px h-8 bg-white/10 mx-1 shrink-0"></div>
-               <button className="h-full px-4 md:px-5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold flex flex-col items-center justify-center shadow-lg transition-all active:scale-95 shrink-0 ml-auto">
-                  <ShoppingBag size={18} className="mb-0.5" /> 
-                  <span className="text-[8px] md:text-[9px]">COTIZAR</span>
-               </button>
+                {/* Botón Final */}
+                <div className="w-px h-8 bg-white/10 mx-1 shrink-0"></div>
+                <button className="h-full px-4 md:px-5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl font-bold flex flex-col items-center justify-center shadow-lg transition-all active:scale-95 shrink-0 ml-auto">
+                   <ShoppingBag size={18} className="mb-0.5" /> 
+                   <span className="text-[8px] md:text-[9px]">COTIZAR</span>
+                </button>
             </div>
-         </div>
+          </div>
       </div>
     
     </div>

@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 
 // --- CONFIGURACIÓN ---
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = import.meta.env.VITE_API_URL;
 
 // --- DATOS ESTÁTICOS ---
 const topCategorias = [
@@ -150,11 +150,11 @@ export function Header() {
   };
 
   // --- NUEVA FUNCIÓN: Obtener categoría formateada ---
-  const getCategoriaNombre = (prod) => {
-    if (prod.categoria) {
-      return prod.categoria.split(',').join(' + ').toUpperCase();
+const getCategoriaNombre = (prod) => {
+    if (prod.categories && prod.categories.length > 0) {
+      return prod.categories.map(c => c.nombre).join(' + ');
     }
-    return "GENERAL";
+    return prod.categoria || "General";
   };
 
   const SearchResultsList = () => {
@@ -378,9 +378,7 @@ export function Header() {
                 </Link>
 
                 <div className="pt-4">
-                    <Link to={isAuthenticated ? "/dashboard" : "/login"} onClick={() => setMobileMenuOpen(false)} className="flex items-center justify-center gap-2 w-full py-3 rounded-xl font-bold bg-[#2a3f5f] text-white">
-                        <User size={18}/> {isAuthenticated ? "Dashboard" : "Acceso Staff"}
-                    </Link>
+                    
                 </div>
             </div>
           </div>

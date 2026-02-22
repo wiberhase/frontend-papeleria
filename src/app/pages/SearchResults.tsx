@@ -11,7 +11,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
 
 // --- CONFIGURACIÓN ---
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = import.meta.env.VITE_API_URL;
 const WHATSAPP_NUMBER = "5217203819651";
 
 // --- ESTILOS CSS (NECESARIOS PARA LA ANIMACIÓN FLOTANTE) ---
@@ -66,14 +66,11 @@ export default function SearchResults() {
 
   // --- FUNCIÓN PARA OBTENER CATEGORÍAS (MULTICATEGORÍA) ---
 const getCategoriaNombre = (prod) => {
-  if (prod.categoria) {
-    return prod.categoria.split(',').join(' + ').toUpperCase();
-  }
-  if (prod.categories && prod.categories.length > 0) {
-    return prod.categories.map(c => c.nombre).join(' + ').toUpperCase();
-  }
-  return "GENERAL";
-};
+    if (prod.categories && prod.categories.length > 0) {
+      return prod.categories.map(c => c.nombre).join(' + ');
+    }
+    return prod.categoria || "General";
+  };
 
   // --- DETECTAR SI ES OFERTA ---
 const esOferta = (prod) => {

@@ -10,7 +10,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import html2canvas from 'html2canvas';
 
 // --- CONFIGURACIÓN ---
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = import.meta.env.VITE_API_URL;
 const WHATSAPP_NUMBER = "5217203819651"; 
 
 // --- ESTILOS CSS PERSONALIZADOS (MODO TIKTOK + INTERACTIVO) ---
@@ -124,18 +124,13 @@ export function Storefront() {
     }, 750);
   };
 
-  // --- HELPER FUNCTIONS ---
 // --- FUNCIÓN PARA OBTENER CATEGORÍAS (CORREGIDA: MULTICATEGORÍA) ---
 const getCategoriaNombre = (prod) => {
-  if (prod.categoria) {
-    // Convierte "papeleria,regalos" en "PAPELERIA + REGALOS"
-    return prod.categoria.split(',').join(' + ').toUpperCase();
-  }
-  if (prod.categories && prod.categories.length > 0) {
-    return prod.categories.map(c => c.nombre).join(' + ').toUpperCase();
-  }
-  return "GENERAL";
-};
+    if (prod.categories && prod.categories.length > 0) {
+      return prod.categories.map(c => c.nombre).join(' + ');
+    }
+    return prod.categoria || "General";
+  };
   
   const getVisuals = (index) => {
     const styles = [{ badge: "Más Buscado" }, { badge: "Tendencia" }, { badge: "Popular" }, { badge: "Premium" }, { badge: "Nuevo" }, { badge: "Top" }];

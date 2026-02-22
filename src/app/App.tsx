@@ -11,7 +11,6 @@ import Dashboard from '@/app/pages/Dashboard/index';
 
 // --- TUS PÁGINAS ---
 import { Storefront } from '@/app/pages/Storefront'; 
-import Servicios from '@/app/pages/Servicios'; 
 import Recomendaciones from '@/app/pages/Recomendaciones'; 
 import KitBuilder from '@/app/pages/KitBuilder'; 
 import SocialQRPage from '@/app/pages/SocialQRPage';
@@ -33,7 +32,6 @@ export default function App() {
           <Route path="/" element={<><Header /><Storefront /></>} />
           <Route path="/search" element={<><Header /><SearchResults /></>} />
           <Route path="/categorias/:slug" element={<><Header /><CategoriaDetalle /></>} />
-          <Route path="/servicios" element={<><Header /><Servicios /></>} />
           <Route path="/recomendaciones" element={<><Header /><Recomendaciones /></>} />
           <Route path="/builder" element={<><Header /><KitBuilder /></>} />
 
